@@ -71,6 +71,12 @@ export interface SettingsResponse {
   spotifyConnected: boolean;
 }
 
+export interface ToolStatus {
+  name: string;
+  found: boolean;
+  version: string | null;
+}
+
 export interface SpotifyStatus {
   clientIdConfigured: boolean;
   connected: boolean;

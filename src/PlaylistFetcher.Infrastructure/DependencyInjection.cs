@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging;
 using PlaylistFetcher.Core;
 using PlaylistFetcher.Core.Settings;
 using PlaylistFetcher.Infrastructure.Persistence;
+using PlaylistFetcher.Infrastructure.Processes;
 using PlaylistFetcher.Infrastructure.Settings;
 using PlaylistFetcher.Infrastructure.Spotify;
 
@@ -32,6 +33,9 @@ public static class DependencyInjection
         services.AddHttpClient(SpotifyAuthService.HttpClientName);
         services.AddSingleton<SpotifyAuthService>();
         services.AddHttpClient<IPlaylistSource, SpotifyPlaylistSource>();
+
+        services.AddSingleton<ProcessRunner>();
+        services.AddSingleton<ToolsStatus>();
 
         return services;
     }

@@ -26,6 +26,7 @@ app.MapGet("/api/health", () => Results.Ok(new { status = "ok" }));
 app.MapSettingsEndpoints();
 app.MapSpotifyEndpoints();
 app.MapPlaylistEndpoints();
+app.MapToolsEndpoints();
 
 // Routes du front (/import, /queue/…) : renvoyer index.html, sauf pour l'API.
 app.MapFallback("/api/{**path}", () => Results.NotFound());
