@@ -23,15 +23,21 @@ export class SettingsService {
     }
   }
 
-  /** Applique une modification partielle aux réglages courants et les enregistre. */
-  async update(changes: Partial<AppSettings>): Promise<SaveOutcome> {
+  /**
+   * Applique une modification partielle aux réglages courants et les enregistre.
+   * @param soulseekPassword undefined : inchangé ; chaîne vide : supprimé ; sinon : remplacé.
+   */
+  async update(changes: Partial<AppSettings>, soulseekPassword?: string): Promise<SaveOutcome> {
     const current = this.current();
     if (!current) {
       return { ok: false, message: 'Réglages non chargés.' };
     }
     try {
       const saved = await firstValueFrom(
-        this.http.put<SettingsResponse>('/api/settings', { settings: { ...current.settings, ...changes } }),
+        this.http.put<SettingsResponse>('/api/settings', {
+          settings: { ...current.settings, ...changes },
+          soulseekPassword: soulseekPassword ?? null,
+        }),
       );
       this.current.set(saved);
       return { ok: true };

@@ -7,6 +7,7 @@ using PlaylistFetcher.Core.Pipeline;
 using PlaylistFetcher.Core.Settings;
 using PlaylistFetcher.Infrastructure.Files;
 using PlaylistFetcher.Infrastructure.Queue;
+using PlaylistFetcher.Infrastructure.Soulseek;
 using PlaylistFetcher.Infrastructure.Youtube;
 using PlaylistFetcher.Infrastructure.Persistence;
 using PlaylistFetcher.Infrastructure.Processes;
@@ -41,6 +42,9 @@ public static class DependencyInjection
 
         services.AddSingleton<ProcessRunner>();
         services.AddSingleton<ToolsStatus>();
+
+        services.AddSingleton<SoulseekSession>();
+        services.AddHostedService(sp => sp.GetRequiredService<SoulseekSession>());
 
         // Providers interrogés dans l'ordre d'enregistrement (Soulseek s'ajoutera avant YouTube en phase 4).
         services.AddSingleton<ISourceProvider, YoutubeProvider>();

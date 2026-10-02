@@ -98,6 +98,20 @@ export interface ToolStatus {
   version: string | null;
 }
 
+export type SoulseekConnectionState =
+  | 'NotConfigured'
+  | 'Connecting'
+  | 'Connected'
+  | 'Disconnected'
+  | 'LoginRejected'
+  | 'Error';
+
+export interface SoulseekStatus {
+  state: SoulseekConnectionState;
+  username: string | null;
+  message: string | null;
+}
+
 export interface SpotifyStatus {
   clientIdConfigured: boolean;
   connected: boolean;

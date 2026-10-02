@@ -88,6 +88,28 @@
   gap: $space-4;
 }
 
+.row--end {
+  align-items: center;
+}
+
+.switch {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: $space-4;
+}
+
+.switch__text {
+  display: flex;
+  flex-direction: column;
+  gap: $space-1;
+}
+
+.switch__title {
+  font-size: $font-size-lg;
+  font-weight: $font-weight-semibold;
+}
+
 .row__input {
   flex: 1;
   min-width: 0;

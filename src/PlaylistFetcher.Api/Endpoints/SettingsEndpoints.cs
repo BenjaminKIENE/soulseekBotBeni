@@ -1,6 +1,7 @@
 using PlaylistFetcher.Core.Pipeline;
 using PlaylistFetcher.Core.Settings;
 using PlaylistFetcher.Infrastructure.Files;
+using PlaylistFetcher.Infrastructure.Soulseek;
 
 namespace PlaylistFetcher.Api.Endpoints;
 
@@ -19,22 +20,27 @@ public static class SettingsEndpoints
         group.MapGet("/", async (ISettingsStore store, CancellationToken ct) =>
             Results.Ok(await BuildResponseAsync(store, ct)));
 
-        group.MapPut("/", async (SettingsUpdateRequest request, ISettingsStore store, IDownloadQueue queue, CancellationToken ct) =>
+        group.MapPut("/", async (SettingsUpdateRequest request, ISettingsStore store, IDownloadQueue queue,
+            SoulseekSession soulseek, CancellationToken ct) =>
         {
             var settings = Normalize(request.Settings);
             var errors = settings.Validate();
             if (errors.Count > 0)
                 return Results.ValidationProblem(errors.ToDictionary(e => e.Key, e => new[] { e.Value }));
 
+            var previousUsername = (await store.GetAsync(ct)).SoulseekUsername;
             await store.SaveAsync(settings, ct);
-            // Le nombre de téléchargements simultanés a pu augmenter.
-            queue.Wake();
 
             if (request.SoulseekPassword is not null)
                 await store.SetSecretAsync(
                     SecretNames.SoulseekPassword,
                     request.SoulseekPassword.Length == 0 ? null : request.SoulseekPassword,
                     ct);
+
+            if (request.SoulseekPassword is not null || previousUsername != settings.SoulseekUsername)
+                soulseek.RequestReconnect();
+            // Le nombre de téléchargements simultanés a pu augmenter.
+            queue.Wake();
 
             return Results.Ok(await BuildResponseAsync(store, ct));
         });

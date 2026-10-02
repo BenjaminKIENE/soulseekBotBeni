@@ -1,0 +1,32 @@
+@use 'tokens' as *;
+
+.toggle {
+  position: relative;
+  width: $toggle-width;
+  height: $toggle-height;
+  padding: 0;
+  background: $color-track;
+  border: none;
+  border-radius: $radius-pill;
+  cursor: pointer;
+
+  &--on {
+    background: $color-accent;
+
+    .toggle__knob {
+      transform: translateX(calc(#{$toggle-width} - #{$toggle-height}));
+      background: $color-sidebar;
+    }
+  }
+}
+
+.toggle__knob {
+  position: absolute;
+  top: $toggle-inset;
+  left: $toggle-inset;
+  width: calc(#{$toggle-height} - 2 * #{$toggle-inset});
+  height: calc(#{$toggle-height} - 2 * #{$toggle-inset});
+  background: $color-text-muted;
+  border-radius: 50%;
+  transition: transform 150ms ease;
+}

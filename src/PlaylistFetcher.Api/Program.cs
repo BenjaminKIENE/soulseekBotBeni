@@ -32,6 +32,7 @@ app.MapSettingsEndpoints();
 app.MapSpotifyEndpoints();
 app.MapPlaylistEndpoints();
 app.MapToolsEndpoints();
+app.MapSoulseekEndpoints();
 app.MapHub<QueueHub>(QueueHub.Path);
 
 // Routes du front (/import, /queue/…) : renvoyer index.html, sauf pour l'API.
