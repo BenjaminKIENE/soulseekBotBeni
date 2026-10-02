@@ -1,3 +1,4 @@
+using PlaylistFetcher.Core.Model;
 using PlaylistFetcher.Core.Settings;
 
 namespace PlaylistFetcher.Core.Tests.Settings;
@@ -47,6 +48,48 @@ public class AppSettingsTests
         var errors = new AppSettings { DurationToleranceSeconds = value }.Validate();
 
         Assert.Contains(nameof(AppSettings.DurationToleranceSeconds), errors.Keys);
+    }
+
+    [Theory]
+    [InlineData("{artiste}")]
+    [InlineData("{numero} - {album}")]
+    public void Naming_pattern_without_title_is_rejected(string pattern)
+    {
+        Assert.Contains(nameof(AppSettings.NamingPattern), new AppSettings { NamingPattern = pattern }.Validate().Keys);
+    }
+
+    [Theory]
+    [InlineData("FLAC,WAV")]
+    [InlineData("FLAC,FLAC")]
+    public void Unknown_or_duplicate_quality_labels_are_rejected(string order)
+    {
+        Assert.Contains(nameof(AppSettings.QualityOrder), new AppSettings { QualityOrder = order.Split(',') }.Validate().Keys);
+    }
+
+    [Fact]
+    public void Destination_folder_must_be_absolute()
+    {
+        Assert.Contains(nameof(AppSettings.DestinationFolder), new AppSettings { DestinationFolder = @"Musique\Playlists" }.Validate().Keys);
+        Assert.Empty(new AppSettings { DestinationFolder = @"D:\Musique" }.Validate());
+    }
+
+    [Fact]
+    public void Negative_or_all_zero_weights_are_rejected()
+    {
+        var zero = new AppSettings { MatchWeights = new() { Text = 0, Duration = 0, Quality = 0 } };
+        var negative = new AppSettings { MatchWeights = new() { Text = -1 } };
+
+        Assert.Contains(nameof(AppSettings.MatchWeights), zero.Validate().Keys);
+        Assert.Contains(nameof(AppSettings.MatchWeights), negative.Validate().Keys);
+    }
+
+    [Fact]
+    public void Match_options_follow_the_quality_order()
+    {
+        var options = new AppSettings { QualityOrder = ["MP3 320", "FLAC", "autres"], DurationToleranceSeconds = 5 }.ToMatchOptions();
+
+        Assert.Equal([AudioQuality.Mp3_320, AudioQuality.Flac, AudioQuality.Other], options.QualityOrder);
+        Assert.Equal(TimeSpan.FromSeconds(5), options.DurationTolerance);
     }
 
     [Fact]
