@@ -36,5 +36,10 @@ public sealed class PlaylistRepository(AppDbContext db) : IPlaylistRepository
             .Include(p => p.Tracks.OrderBy(t => t.Position))
             .FirstOrDefaultAsync(p => p.Id == id, ct);
 
+    public Task<Playlist?> FindBySourceIdAsync(string sourceId, CancellationToken ct) =>
+        db.Playlists
+            .Include(p => p.Tracks.OrderBy(t => t.Position))
+            .FirstOrDefaultAsync(p => p.SourceId == sourceId, ct);
+
     public Task SaveChangesAsync(CancellationToken ct) => db.SaveChangesAsync(ct);
 }

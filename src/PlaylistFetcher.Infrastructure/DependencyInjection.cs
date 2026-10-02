@@ -5,6 +5,7 @@ using PlaylistFetcher.Core;
 using PlaylistFetcher.Core.Settings;
 using PlaylistFetcher.Infrastructure.Persistence;
 using PlaylistFetcher.Infrastructure.Settings;
+using PlaylistFetcher.Infrastructure.Spotify;
 
 namespace PlaylistFetcher.Infrastructure;
 
@@ -25,6 +26,12 @@ public static class DependencyInjection
             AppPaths.Settings,
             sp.GetRequiredService<ISecretProtector>(),
             sp.GetRequiredService<ILogger<JsonSettingsStore>>()));
+
+        services.AddSingleton(TimeProvider.System);
+        services.AddOptions<SpotifyOptions>().BindConfiguration(SpotifyOptions.Section);
+        services.AddHttpClient(SpotifyAuthService.HttpClientName);
+        services.AddSingleton<SpotifyAuthService>();
+        services.AddHttpClient<IPlaylistSource, SpotifyPlaylistSource>();
 
         return services;
     }

@@ -19,6 +19,9 @@ public interface IPlaylistRepository
     /// <summary>Playlist et ses titres triés par position, ou null.</summary>
     Task<Playlist?> GetAsync(Guid id, CancellationToken ct);
 
+    /// <summary>Playlist déjà importée depuis la même source (ID Spotify…), avec ses titres, ou null.</summary>
+    Task<Playlist?> FindBySourceIdAsync(string sourceId, CancellationToken ct);
+
     /// <summary>Persiste les modifications des entités chargées (dont les transitions d'état).</summary>
     Task SaveChangesAsync(CancellationToken ct);
 }

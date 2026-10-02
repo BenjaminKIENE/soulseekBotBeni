@@ -45,6 +45,9 @@ namespace PlaylistFetcher.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("ImportedAt");
 
+                    b.HasIndex("SourceId")
+                        .IsUnique();
+
                     b.ToTable("Playlists");
                 });
 

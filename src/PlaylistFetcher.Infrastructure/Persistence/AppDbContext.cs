@@ -21,6 +21,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         {
             e.HasKey(p => p.Id);
             e.HasIndex(p => p.ImportedAt);
+            e.HasIndex(p => p.SourceId).IsUnique();
             e.HasMany(p => p.Tracks).WithOne().HasForeignKey(t => t.PlaylistId).OnDelete(DeleteBehavior.Cascade);
         });
 
