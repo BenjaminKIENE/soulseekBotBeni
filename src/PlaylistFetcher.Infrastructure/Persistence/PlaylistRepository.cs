@@ -72,5 +72,17 @@ public sealed class PlaylistRepository(AppDbContext db) : IPlaylistRepository
         return (track, name);
     }
 
+    public async Task<IReadOnlyList<(PlaylistTrack Track, string PlaylistName)>> ListNeedingReviewAsync(CancellationToken ct)
+    {
+        var rows = await (
+            from t in db.Tracks
+            join p in db.Playlists on t.PlaylistId equals p.Id
+            where t.State == TrackState.NeedsReview
+            orderby p.ImportedAt, t.Position
+            select new { Track = t, p.Name })
+            .ToListAsync(ct);
+        return rows.Select(r => (r.Track, r.Name)).ToList();
+    }
+
     public Task SaveChangesAsync(CancellationToken ct) => db.SaveChangesAsync(ct);
 }

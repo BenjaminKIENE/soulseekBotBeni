@@ -1,6 +1,10 @@
+using System.Diagnostics;
 using PlaylistFetcher.Core;
 using PlaylistFetcher.Core.Model;
+using PlaylistFetcher.Core.Files;
 using PlaylistFetcher.Core.Pipeline;
+using PlaylistFetcher.Core.Settings;
+using PlaylistFetcher.Infrastructure.Files;
 
 namespace PlaylistFetcher.Api.Endpoints;
 
@@ -90,6 +94,37 @@ public static class PlaylistEndpoints
             await events.PlaylistChangedAsync(id, ct);
             queue.Wake();
             return Results.Ok(ToDetail(playlist));
+        });
+    }
+
+    /// <summary>« Mettre à jour les tags » et « Ouvrir le dossier ».</summary>
+    public static void MapPlaylistFileEndpoints(this IEndpointRouteBuilder app)
+    {
+        var group = app.MapGroup("/api/playlists/{id:guid}");
+
+        group.MapPost("/retag", async (Guid id, IPlaylistRepository repository, PlaylistRetagger retagger,
+            ITrackEvents events, CancellationToken ct) =>
+        {
+            if (await repository.GetAsync(id, ct) is not { } playlist)
+                return Results.NotFound();
+
+            var result = await retagger.RetagAsync(playlist, ct);
+            await events.PlaylistChangedAsync(id, ct);
+            return Results.Ok(result);
+        });
+
+        // Application locale : ouvre l'Explorateur Windows sur le dossier de la playlist.
+        group.MapPost("/open-folder", async (Guid id, IPlaylistRepository repository, ISettingsStore settings, CancellationToken ct) =>
+        {
+            if (await repository.GetAsync(id, ct) is not { } playlist)
+                return Results.NotFound();
+
+            var folder = Path.Combine(DestinationFolder.Resolve(await settings.GetAsync(ct)), FileNamer.Sanitize(playlist.Name));
+            if (!Directory.Exists(folder))
+                return Results.Problem(title: "Aucun fichier téléchargé pour l'instant : le dossier n'existe pas encore.", statusCode: StatusCodes.Status404NotFound);
+
+            Process.Start(new ProcessStartInfo("explorer.exe") { ArgumentList = { folder }, UseShellExecute = false });
+            return Results.NoContent();
         });
     }
 

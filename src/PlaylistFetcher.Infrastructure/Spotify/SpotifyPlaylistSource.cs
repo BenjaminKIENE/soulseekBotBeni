@@ -79,15 +79,44 @@ public sealed class SpotifyPlaylistSource(HttpClient http, SpotifyAuthService au
             .Where(a => a.Length > 0)
             .ToList();
         string? isrc = item.TryGetProperty("external_ids", out var ids) && ids.TryGetProperty("isrc", out var i) ? i.GetString() : null;
+        var album = item.GetProperty("album");
 
         return new Track(
             item.GetProperty("name").GetString() ?? "",
             artists,
-            item.GetProperty("album").GetProperty("name").GetString() ?? "",
+            album.GetProperty("name").GetString() ?? "",
             TimeSpan.FromMilliseconds(item.GetProperty("duration_ms").GetInt64()),
             isrc,
-            item.TryGetProperty("id", out var id) ? id.GetString() : null);
+            item.TryGetProperty("id", out var id) ? id.GetString() : null)
+        {
+            AlbumArtists = album.TryGetProperty("artists", out var albumArtists)
+                ? albumArtists.EnumerateArray().Select(a => a.GetProperty("name").GetString() ?? "").Where(a => a.Length > 0).ToList()
+                : [],
+            Year = ParseYear(album),
+            TrackNumber = OptionalInt(item, "track_number"),
+            DiscNumber = OptionalInt(item, "disc_number"),
+            CoverUrl = LargestImage(album),
+        };
     }
+
+    /// <summary>« release_date » vaut « 1995 », « 1995-06 » ou « 1995-06-12 » selon release_date_precision.</summary>
+    private static int? ParseYear(JsonElement album) =>
+        album.TryGetProperty("release_date", out var date)
+        && date.GetString() is { Length: >= 4 } text
+        && int.TryParse(text[..4], out var year)
+            ? year
+            : null;
+
+    private static int? OptionalInt(JsonElement element, string name) =>
+        element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number ? value.GetInt32() : null;
+
+    private static string? LargestImage(JsonElement album) =>
+        album.TryGetProperty("images", out var images) && images.ValueKind == JsonValueKind.Array
+            ? images.EnumerateArray()
+                .OrderByDescending(img => img.TryGetProperty("width", out var w) && w.ValueKind == JsonValueKind.Number ? w.GetInt32() : 0)
+                .Select(img => img.GetProperty("url").GetString())
+                .FirstOrDefault()
+            : null;
 
     private sealed class ApiResponse(HttpStatusCode status, string url, string body) : IDisposable
     {

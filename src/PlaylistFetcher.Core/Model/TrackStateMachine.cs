@@ -14,7 +14,8 @@ public static class TrackStateMachine
         [TrackState.Searching] = [TrackState.Matched, TrackState.NeedsReview, TrackState.Failed, TrackState.Pending],
         [TrackState.Matched] = [TrackState.Downloading, TrackState.Pending],
         // Échec d'une source : nouvelle recherche (repli Soulseek → YouTube) ou échec définitif.
-        [TrackState.Downloading] = [TrackState.Tagging, TrackState.Searching, TrackState.Failed, TrackState.Pending],
+        // Échec du candidat choisi à la main : retour à la vérification.
+        [TrackState.Downloading] = [TrackState.Tagging, TrackState.Searching, TrackState.Failed, TrackState.Pending, TrackState.NeedsReview],
         [TrackState.Tagging] = [TrackState.Done, TrackState.Failed, TrackState.Pending],
         [TrackState.Done] = [],
         // Relance manuelle.

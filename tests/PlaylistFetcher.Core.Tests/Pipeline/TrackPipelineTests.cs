@@ -27,7 +27,10 @@ public class TrackPipelineTests
         new(source, "x", "Crazy Frog - Axel F", "Crazy Frog", TimeSpan.FromSeconds(207), AudioQuality.Other, "YouTube");
 
     private static TrackPipeline NewPipeline(FakeTargets? targets = null, params FakeProvider[] providers) =>
-        new(providers, new Matcher(), targets ?? new FakeTargets(), TimeProvider.System, NullLogger<TrackPipeline>.Instance);
+        NewPipeline(new FakeTagWriter(), targets, providers);
+
+    private static TrackPipeline NewPipeline(FakeTagWriter tags, FakeTargets? targets = null, params FakeProvider[] providers) =>
+        new(providers, new Matcher(), targets ?? new FakeTargets(), tags, TimeProvider.System, NullLogger<TrackPipeline>.Instance);
 
     private static Task Run(TrackPipeline pipeline, PlaylistTrack track, RecordingSink? sink = null, AppSettings? settings = null) =>
         pipeline.RunAsync(track, "P", settings ?? Settings, Root, sink ?? new RecordingSink(), CancellationToken.None);
@@ -226,15 +229,149 @@ public class TrackPipelineTests
     }
 
     [Fact]
-    public async Task Naming_pattern_and_reserved_target_are_used_and_released()
+    public async Task Downloads_to_staging_then_places_the_file_with_the_naming_pattern()
     {
         var targets = new FakeTargets { Suffix = " (2)" };
         var track = NewTrack();
 
         await Run(NewPipeline(targets, FakeProvider.Primary("Soulseek", [Slsk("a")])), track, settings: Settings with { NamingPattern = "{numero} - {titre}" });
 
-        Assert.Equal(@"D:\Musique\P\25 - Rainbow in the Sky (2).flac", track.FilePath);
-        Assert.Equal([@"D:\Musique\P\25 - Rainbow in the Sky (2)"], targets.Released);
+        var (staged, final) = Assert.Single(targets.Placed);
+        Assert.Equal(Path.Combine(FakeTargets.Staging, track.Id.ToString("N")) + ".flac", staged);
+        Assert.Equal(@"D:\Musique\P\25 - Rainbow in the Sky (2).flac", final);
+        Assert.Equal(final, track.FilePath);
+        Assert.Equal("FLAC", track.MatchQuality);
+    }
+
+    [Fact]
+    public async Task Placement_failure_ends_in_Failed()
+    {
+        var targets = new FakeTargets { PlaceError = "accès refusé" };
+        var track = NewTrack();
+
+        await Run(NewPipeline(targets, FakeProvider.Primary("Soulseek", [Slsk("a")])), track);
+
+        Assert.Equal(TrackState.Failed, track.State);
+        Assert.Equal("rangement impossible : accès refusé", track.StateReason);
+    }
+
+    [Fact]
+    public async Task Tags_are_written_with_the_track_metadata()
+    {
+        var tags = new FakeTagWriter();
+        var track = PlaylistTrack.FromTrack(
+            new Track("Rainbow in the Sky", ["Paul Elstak"], "May the Forze", TimeSpan.FromSeconds(207), "NLS241700071", "id")
+            { AlbumArtists = ["Paul Elstak"], Year = 1995, TrackNumber = 1, DiscNumber = 1, CoverUrl = "https://i.scdn.co/image/x" },
+            Guid.NewGuid(), 25, DateTimeOffset.UnixEpoch);
+
+        await Run(NewPipeline(tags, null, FakeProvider.Primary("Soulseek", [Slsk("a")])), track);
+
+        // Tags écrits sur le fichier de travail, avant le rangement.
+        var (path, metadata) = Assert.Single(tags.Written);
+        Assert.StartsWith(FakeTargets.Staging, path);
+        Assert.Equal(1995, metadata.Year);
+        Assert.Equal("NLS241700071", metadata.Isrc);
+        Assert.Equal("https://i.scdn.co/image/x", metadata.CoverUrl);
+        Assert.Null(track.StateReason);
+    }
+
+    [Fact]
+    public async Task Tag_failure_still_ends_in_Done_with_a_warning()
+    {
+        var tags = new FakeTagWriter { Error = "format non pris en charge" };
+        var track = NewTrack();
+
+        await Run(NewPipeline(tags, null, FakeProvider.Primary("Soulseek", [Slsk("a")])), track);
+
+        Assert.Equal(TrackState.Done, track.State);
+        Assert.Equal("tags non écrits : format non pris en charge", track.StateReason);
+    }
+
+    [Fact]
+    public async Task Review_keeps_the_best_candidates_sorted_and_capped()
+    {
+        var many = Enumerable.Range(1, 15).Select(i => Unrelated("Soulseek") with { Id = $"u{i}" }).ToList();
+        var track = NewTrack();
+
+        await Run(NewPipeline(null, FakeProvider.Primary("Soulseek", many), FakeProvider.Fallback("YouTube", [Unrelated("YouTube")])), track);
+
+        Assert.Equal(TrackState.NeedsReview, track.State);
+        Assert.Equal(PlaylistTrack.MaxReviewCandidates, track.ReviewCandidates.Count);
+        Assert.Equal(track.ReviewCandidates.OrderByDescending(c => c.Score).Select(c => c.Score), track.ReviewCandidates.Select(c => c.Score));
+    }
+
+    [Fact]
+    public async Task Chosen_candidate_is_downloaded_without_searching()
+    {
+        var chosen = new MatchResult(Yt("chosen"), 0.7, ["Durée : +1 s"]);
+        var youtube = FakeProvider.Fallback("YouTube", [Yt("other")]);
+        var track = NewTrack();
+        track.TransitionTo(TrackState.Searching, DateTimeOffset.UnixEpoch);
+        track.TransitionTo(TrackState.NeedsReview, DateTimeOffset.UnixEpoch);
+        track.Choose(ReviewCandidate.From(chosen), DateTimeOffset.UnixEpoch);
+
+        await Run(NewPipeline(null, youtube), track);
+
+        Assert.Equal(TrackState.Done, track.State);
+        Assert.Equal(0, youtube.Searches);
+        Assert.Equal(["chosen"], youtube.DownloadedIds.Distinct());
+        Assert.Equal("chosen", track.MatchId);
+    }
+
+    [Fact]
+    public async Task Failed_chosen_candidate_returns_to_review()
+    {
+        var chosen = new MatchResult(Slsk("gone"), 0.7, []);
+        var soulseek = FakeProvider.Primary("Soulseek", []) with { FailingIds = new HashSet<string> { "gone" } };
+        var track = NewTrack();
+        track.TransitionTo(TrackState.Searching, DateTimeOffset.UnixEpoch);
+        track.TransitionTo(TrackState.NeedsReview, DateTimeOffset.UnixEpoch);
+        track.Choose(ReviewCandidate.From(chosen), DateTimeOffset.UnixEpoch);
+
+        await Run(NewPipeline(null, soulseek), track);
+
+        Assert.Equal(TrackState.NeedsReview, track.State);
+        Assert.Equal("échec du candidat choisi : gone injoignable", track.StateReason);
+    }
+
+    [Fact]
+    public async Task Manual_search_queries_every_source_and_scores_against_the_reference()
+    {
+        var soulseek = FakeProvider.Primary("Soulseek", [Slsk("a")]);
+        var youtube = FakeProvider.Fallback("YouTube", [Unrelated("YouTube")]);
+
+        var results = await NewPipeline(null, soulseek, youtube)
+            .SearchManuallyAsync(NewTrack(), "elstak rainbow", Settings with { YoutubeFallback = false }, CancellationToken.None);
+
+        Assert.Equal(1, youtube.Searches);
+        Assert.Equal("elstak rainbow", soulseek.LastQuery);
+        Assert.Equal(["a", "x"], results.Select(r => r.Candidate.Id));
+        Assert.True(results[0].Score > 0.9);
+    }
+
+    [Fact]
+    public void Review_candidate_round_trips_peer_information()
+    {
+        var original = new MatchResult(Slsk("a"), 0.9, ["Débit faible"]);
+
+        var back = ReviewCandidate.From(original).ToMatchResult();
+
+        Assert.Equal(original.Candidate, back.Candidate);
+        Assert.Equal(original.Notes, back.Notes);
+    }
+
+    private sealed class FakeTagWriter : ITagWriter
+    {
+        public string? Error { get; init; }
+        public List<(string Path, Track Metadata)> Written { get; } = [];
+
+        public Task WriteAsync(string filePath, Track metadata, CancellationToken ct)
+        {
+            if (Error is not null)
+                throw new InvalidOperationException(Error);
+            Written.Add((filePath, metadata));
+            return Task.CompletedTask;
+        }
     }
 
     private sealed class RecordingSink : ITrackSink
@@ -254,12 +391,22 @@ public class TrackPipelineTests
 
     private sealed class FakeTargets : IFileTargets
     {
+        public const string Staging = @"C:\staging";
+
         public string Suffix { get; init; } = "";
-        public List<string> Released { get; } = [];
+        public string? PlaceError { get; init; }
+        public List<(string Staged, string Final)> Placed { get; } = [];
 
-        public string Reserve(string directory, string fileStem) => Path.Combine(directory, fileStem + Suffix);
+        public string StagingPath(Guid trackId) => Path.Combine(Staging, trackId.ToString("N"));
 
-        public void Release(string reservedPath) => Released.Add(reservedPath);
+        public string Place(string stagedFile, string directory, string fileStem)
+        {
+            if (PlaceError is not null)
+                throw new UnauthorizedAccessException(PlaceError);
+            var final = Path.Combine(directory, fileStem + Suffix + Path.GetExtension(stagedFile));
+            Placed.Add((stagedFile, final));
+            return final;
+        }
     }
 
     private sealed record FakeProvider(string Name, bool IsFallback, int MaxDownloadAttempts, IReadOnlyList<Candidate> Results) : ISourceProvider
@@ -273,11 +420,13 @@ public class TrackPipelineTests
         public Action? OnDownload { get; init; }
 
         public int Searches { get; private set; }
+        public string? LastQuery { get; private set; }
         public List<string> DownloadedIds { get; } = [];
 
         public Task<IReadOnlyList<Candidate>> SearchAsync(Track track, CancellationToken ct)
         {
             Searches++;
+            LastQuery = track.Title;
             return SearchError is null ? Task.FromResult(Results) : throw new InvalidOperationException(SearchError);
         }
 

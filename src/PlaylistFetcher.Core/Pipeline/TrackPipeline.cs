@@ -15,12 +15,18 @@ public interface ITrackSink
     void ReportProgress(PlaylistTrack track, DownloadProgress progress);
 }
 
-/// <summary>Réserve un chemin de destination libre (sans extension) pour un nom de fichier.</summary>
+/// <summary>
+/// Fichiers de travail hors de la bibliothèque, puis rangement. Les antivirus (Norton « Data Protector »)
+/// interdisent souvent de modifier un fichier existant du dossier Musique, mais pas d'y en déposer un nouveau :
+/// on télécharge et on tague dans un dossier de travail, puis on déplace le fichier terminé.
+/// </summary>
 public interface IFileTargets
 {
-    string Reserve(string directory, string fileStem);
+    /// <summary>Chemin de travail (sans extension) pour le téléchargement d'un titre.</summary>
+    string StagingPath(Guid trackId);
 
-    void Release(string reservedPath);
+    /// <summary>Range le fichier préparé sous un nom libre (« nom », sinon « nom (2) »…) et renvoie son chemin final.</summary>
+    string Place(string stagedFile, string directory, string fileStem);
 }
 
 /// <summary>
@@ -34,6 +40,7 @@ public sealed class TrackPipeline(
     IEnumerable<ISourceProvider> providers,
     IMatcher matcher,
     IFileTargets fileTargets,
+    ITagWriter tagWriter,
     TimeProvider time,
     ILogger<TrackPipeline> logger)
 {
@@ -46,6 +53,15 @@ public sealed class TrackPipeline(
 
     public async Task RunAsync(PlaylistTrack track, string playlistName, AppSettings settings, string destinationRoot, ITrackSink sink, CancellationToken ct)
     {
+        var directory = Path.Combine(destinationRoot, FileNamer.Sanitize(playlistName));
+        var stem = FileNamer.Build(settings.NamingPattern, track.Artists, track.Title, track.Album, track.Position);
+
+        if (track.ChosenCandidate is { } chosen)
+        {
+            await RunChosenAsync(track, chosen, directory, stem, sink, ct);
+            return;
+        }
+
         await MoveAsync(track, TrackState.Searching, sink, ct);
 
         var run = new Run(this, track, settings, ct);
@@ -57,8 +73,6 @@ public sealed class TrackPipeline(
             return;
         }
 
-        var directory = Path.Combine(destinationRoot, FileNamer.Sanitize(playlistName));
-        var stem = FileNamer.Build(settings.NamingPattern, track.Artists, track.Title, track.Album, track.Position);
         string? lastError = null;
 
         while (true)
@@ -79,6 +93,7 @@ public sealed class TrackPipeline(
                 {
                     var best = run.Best!;
                     track.SetMatch(best);
+                    track.SetReviewCandidates(run.Results);
                     await MoveAsync(track, TrackState.NeedsReview, sink, ct, $"score {best.Score:0.00}");
                 }
                 else
@@ -96,45 +111,122 @@ public sealed class TrackPipeline(
             else
                 await sink.SaveAsync(track, ct); // candidat suivant : on reste en Downloading.
 
-            lastError = await TryDownloadAsync(track, next, directory, stem, sink, ct);
+            lastError = await TryDownloadAsync(track, next, sink, ct);
             if (lastError is null)
                 break;
         }
 
-        // Tags et pochette : phase 5.
-        await MoveAsync(track, TrackState.Tagging, sink, ct);
-        await MoveAsync(track, TrackState.Done, sink, ct);
+        await TagAndFinishAsync(track, directory, stem, sink, ct);
     }
 
-    /// <returns>null si le téléchargement a réussi, sinon le dernier message d'erreur.</returns>
-    private async Task<string?> TryDownloadAsync(PlaylistTrack track, MatchResult match, string directory, string stem, ITrackSink sink, CancellationToken ct)
+    /// <summary>
+    /// Recherche libre (écran « À vérifier ») sur toutes les sources, repli compris ; les candidats sont notés
+    /// face au titre de référence, pas face au texte saisi.
+    /// </summary>
+    public async Task<IReadOnlyList<MatchResult>> SearchManuallyAsync(PlaylistTrack track, string query, AppSettings settings, CancellationToken ct)
     {
-        var provider = _providers.First(p => p.Name == match.Candidate.Source);
-        var target = fileTargets.Reserve(directory, stem);
-        var progress = new Progress(track, sink);
-        try
+        var reference = track.ToTrack();
+        var probe = new Track(query.Trim(), [], track.Album, track.Duration, null, null);
+        var options = settings.ToMatchOptions();
+        var results = new List<MatchResult>();
+        var errors = new List<string>();
+
+        foreach (var provider in _providers.OrderBy(p => p.IsFallback))
         {
-            for (var attempt = 1; ; attempt++)
+            try
             {
-                try
-                {
-                    var download = await provider.DownloadAsync(match.Candidate, target, progress, ct);
-                    track.SetDownloaded(download.FilePath, download.FormatLabel);
-                    return null;
-                }
-                catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
-                {
-                    _logger.LogWarning(ex, "Téléchargement {Source} {Attempt}/{Max} échoué pour « {Title} ».",
-                        provider.Name, attempt, provider.MaxDownloadAttempts, track.Title);
-                    if (attempt >= provider.MaxDownloadAttempts)
-                        return ex.Message;
-                }
+                var candidates = await provider.SearchAsync(probe, ct);
+                results.AddRange(candidates.Select(c => _matcher.Score(reference, c, options)));
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                _logger.LogWarning(ex, "Recherche manuelle {Provider} échouée pour « {Query} ».", provider.Name, query);
+                errors.Add($"{provider.Name} : {ex.Message}");
             }
         }
-        finally
+
+        if (results.Count == 0 && errors.Count > 0)
+            throw new InvalidOperationException(string.Join(" ; ", errors));
+        return results.OrderByDescending(r => r.Score).ToList();
+    }
+
+    /// <summary>Candidat choisi à la main : téléchargement direct ; en cas d'échec, retour à la vérification.</summary>
+    private async Task RunChosenAsync(PlaylistTrack track, ReviewCandidate chosen, string directory, string stem, ITrackSink sink, CancellationToken ct)
+    {
+        var match = chosen.ToMatchResult();
+        track.SetMatch(match);
+        await MoveAsync(track, TrackState.Searching, sink, ct, "choix manuel");
+        await MoveAsync(track, TrackState.Matched, sink, ct, "choix manuel");
+        await MoveAsync(track, TrackState.Downloading, sink, ct);
+
+        var error = _providers.Any(p => p.Name == chosen.Source)
+            ? await TryDownloadAsync(track, match, sink, ct)
+            : $"source {chosen.Source} indisponible";
+        if (error is not null)
         {
-            // Réussi : le fichier existe désormais ; échoué : le nom redevient libre.
-            fileTargets.Release(target);
+            await MoveAsync(track, TrackState.NeedsReview, sink, ct, $"échec du candidat choisi : {error}");
+            return;
+        }
+
+        await TagAndFinishAsync(track, directory, stem, sink, ct);
+    }
+
+    /// <summary>
+    /// Tags et pochette sur le fichier de travail, puis rangement dans la bibliothèque.
+    /// Un échec des tags n'invalide pas le fichier (Done avec une remarque) ; un échec du rangement, si.
+    /// </summary>
+    private async Task TagAndFinishAsync(PlaylistTrack track, string directory, string stem, ITrackSink sink, CancellationToken ct)
+    {
+        await MoveAsync(track, TrackState.Tagging, sink, ct);
+
+        string? warning = null;
+        try
+        {
+            await tagWriter.WriteAsync(track.FilePath!, track.ToTrack(), ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogWarning(ex, "Tags non écrits pour « {File} ».", track.FilePath);
+            warning = $"tags non écrits : {ex.Message}";
+        }
+
+        try
+        {
+            track.SetDownloaded(fileTargets.Place(track.FilePath!, directory, stem), track.MatchQuality ?? "");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _logger.LogWarning(ex, "Rangement impossible pour « {File} ».", track.FilePath);
+            await MoveAsync(track, TrackState.Failed, sink, ct, $"rangement impossible : {ex.Message}");
+            return;
+        }
+
+        await MoveAsync(track, TrackState.Done, sink, ct, warning);
+    }
+
+    /// <summary>Télécharge dans le dossier de travail.</summary>
+    /// <returns>null si le téléchargement a réussi, sinon le dernier message d'erreur.</returns>
+    private async Task<string?> TryDownloadAsync(PlaylistTrack track, MatchResult match, ITrackSink sink, CancellationToken ct)
+    {
+        var provider = _providers.First(p => p.Name == match.Candidate.Source);
+        var target = fileTargets.StagingPath(track.Id);
+        var progress = new Progress(track, sink);
+
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                var download = await provider.DownloadAsync(match.Candidate, target, progress, ct);
+                track.SetDownloaded(download.FilePath, download.FormatLabel);
+                return null;
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+            {
+                _logger.LogWarning(ex, "Téléchargement {Source} {Attempt}/{Max} échoué pour « {Title} ».",
+                    provider.Name, attempt, provider.MaxDownloadAttempts, track.Title);
+                if (attempt >= provider.MaxDownloadAttempts)
+                    return ex.Message;
+            }
         }
     }
 

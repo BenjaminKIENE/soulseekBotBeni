@@ -16,6 +16,7 @@ builder.Services.AddSignalR()
 builder.Services.AddInfrastructure();
 builder.Services.AddSingleton<ITrackEvents, SignalRTrackEvents>();
 builder.Services.AddScoped<PlaylistImporter>();
+builder.Services.AddScoped<PlaylistRetagger>();
 
 var app = builder.Build();
 
@@ -33,6 +34,8 @@ app.MapSpotifyEndpoints();
 app.MapPlaylistEndpoints();
 app.MapToolsEndpoints();
 app.MapSoulseekEndpoints();
+app.MapReviewEndpoints();
+app.MapPlaylistFileEndpoints();
 app.MapHub<QueueHub>(QueueHub.Path);
 
 // Routes du front (/import, /queue/…) : renvoyer index.html, sauf pour l'API.

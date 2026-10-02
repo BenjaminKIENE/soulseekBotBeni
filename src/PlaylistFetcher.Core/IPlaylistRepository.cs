@@ -31,6 +31,9 @@ public interface IPlaylistRepository
     /// <summary>Titre (suivi pour modification) et nom de sa playlist.</summary>
     Task<(PlaylistTrack Track, string PlaylistName)?> GetTrackAsync(Guid trackId, CancellationToken ct);
 
+    /// <summary>Titres à vérifier (suivis pour modification), par playlist puis position.</summary>
+    Task<IReadOnlyList<(PlaylistTrack Track, string PlaylistName)>> ListNeedingReviewAsync(CancellationToken ct);
+
     /// <summary>Persiste les modifications des entités chargées (dont les transitions d'état).</summary>
     Task SaveChangesAsync(CancellationToken ct);
 }

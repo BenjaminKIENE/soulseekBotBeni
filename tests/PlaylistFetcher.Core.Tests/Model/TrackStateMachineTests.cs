@@ -17,6 +17,7 @@ public class TrackStateMachineTests
         (TrackState.Downloading, TrackState.Searching),
         (TrackState.Downloading, TrackState.Failed),
         (TrackState.Downloading, TrackState.Pending),
+        (TrackState.Downloading, TrackState.NeedsReview),
         (TrackState.Tagging, TrackState.Done),
         (TrackState.Tagging, TrackState.Failed),
         (TrackState.Tagging, TrackState.Pending),

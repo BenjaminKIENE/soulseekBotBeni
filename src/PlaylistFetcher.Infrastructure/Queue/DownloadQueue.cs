@@ -73,6 +73,18 @@ public sealed class DownloadQueue(
         var count = await repository.ResetInterruptedAsync(time.GetUtcNow(), ct);
         if (count > 0)
             logger.LogInformation("{Count} titre(s) interrompu(s) remis en attente.", count);
+
+        // Fichiers partiels d'un arrêt brutal : aucun téléchargement n'est encore lancé.
+        try
+        {
+            var deleted = FileTargets.ClearStaging();
+            if (deleted > 0)
+                logger.LogInformation("{Count} fichier(s) de travail supprimé(s).", deleted);
+        }
+        catch (IOException ex)
+        {
+            logger.LogWarning(ex, "Dossier de travail non vidé.");
+        }
     }
 
     private async Task StartPendingAsync(CancellationToken stoppingToken)

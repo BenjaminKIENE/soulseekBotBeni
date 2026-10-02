@@ -13,6 +13,7 @@ using PlaylistFetcher.Infrastructure.Persistence;
 using PlaylistFetcher.Infrastructure.Processes;
 using PlaylistFetcher.Infrastructure.Settings;
 using PlaylistFetcher.Infrastructure.Spotify;
+using PlaylistFetcher.Infrastructure.Tagging;
 
 namespace PlaylistFetcher.Infrastructure;
 
@@ -51,6 +52,8 @@ public static class DependencyInjection
         services.AddSingleton<ISourceProvider, YoutubeProvider>();
         services.AddSingleton<IMatcher, Matcher>();
         services.AddSingleton<IFileTargets, FileTargets>();
+        services.AddHttpClient(TagLibTagWriter.HttpClientName);
+        services.AddSingleton<ITagWriter, TagLibTagWriter>();
         services.AddScoped<TrackPipeline>();
         services.AddSingleton<DownloadQueue>();
         services.AddSingleton<IDownloadQueue>(sp => sp.GetRequiredService<DownloadQueue>());

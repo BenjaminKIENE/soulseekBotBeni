@@ -96,5 +96,8 @@ public class PlaylistImporterTests
 
         public Task<(PlaylistTrack Track, string PlaylistName)?> GetTrackAsync(Guid trackId, CancellationToken ct) =>
             throw new NotSupportedException();
+
+        public Task<IReadOnlyList<(PlaylistTrack Track, string PlaylistName)>> ListNeedingReviewAsync(CancellationToken ct) =>
+            throw new NotSupportedException();
     }
 }

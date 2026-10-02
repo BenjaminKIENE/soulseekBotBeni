@@ -5,6 +5,9 @@ namespace PlaylistFetcher.Core.Model;
 /// <summary>Un titre au sein d'une playlist, avec son état de traitement.</summary>
 public sealed class PlaylistTrack
 {
+    /// <summary>Candidats conservés pour la validation manuelle.</summary>
+    public const int MaxReviewCandidates = 10;
+
     public Guid Id { get; init; } = Guid.NewGuid();
     public Guid PlaylistId { get; init; }
     public int Position { get; init; }
@@ -13,8 +16,15 @@ public sealed class PlaylistTrack
     public required List<string> Artists { get; init; }
     public required string Album { get; init; }
     public TimeSpan Duration { get; init; }
-    public string? Isrc { get; init; }
+    public string? Isrc { get; private set; }
     public string? SourceId { get; init; }
+
+    // Métadonnées d'album, utilisées pour les tags.
+    public List<string> AlbumArtists { get; private set; } = [];
+    public int? Year { get; private set; }
+    public int? TrackNumber { get; private set; }
+    public int? DiscNumber { get; private set; }
+    public string? CoverUrl { get; private set; }
 
     public TrackState State { get; private set; } = TrackState.Pending;
     public DateTimeOffset StateChangedAt { get; private set; }
@@ -30,20 +40,48 @@ public sealed class PlaylistTrack
     /// <summary>Fichier téléchargé.</summary>
     public string? FilePath { get; private set; }
 
-    public static PlaylistTrack FromTrack(Track track, Guid playlistId, int position, DateTimeOffset now) => new()
+    /// <summary>Meilleurs candidats, par score décroissant, quand le titre est à vérifier.</summary>
+    public List<ReviewCandidate> ReviewCandidates { get; private set; } = [];
+
+    /// <summary>Candidat choisi à la main : le traitement le télécharge directement, sans recherche.</summary>
+    public ReviewCandidate? ChosenCandidate { get; private set; }
+
+    public static PlaylistTrack FromTrack(Track track, Guid playlistId, int position, DateTimeOffset now)
     {
-        PlaylistId = playlistId,
-        Position = position,
-        Title = track.Title,
-        Artists = [.. track.Artists],
-        Album = track.Album,
-        Duration = track.Duration,
-        Isrc = track.Isrc,
-        SourceId = track.SourceId,
-        StateChangedAt = now,
+        var playlistTrack = new PlaylistTrack
+        {
+            PlaylistId = playlistId,
+            Position = position,
+            Title = track.Title,
+            Artists = [.. track.Artists],
+            Album = track.Album,
+            Duration = track.Duration,
+            SourceId = track.SourceId,
+            StateChangedAt = now,
+        };
+        playlistTrack.UpdateMetadata(track);
+        return playlistTrack;
+    }
+
+    public Track ToTrack() => new(Title, Artists, Album, Duration, Isrc, SourceId)
+    {
+        AlbumArtists = AlbumArtists,
+        Year = Year,
+        TrackNumber = TrackNumber,
+        DiscNumber = DiscNumber,
+        CoverUrl = CoverUrl,
     };
 
-    public Track ToTrack() => new(Title, Artists, Album, Duration, Isrc, SourceId);
+    /// <summary>Complète les métadonnées d'album depuis la source (ré-import pour mettre à jour les tags).</summary>
+    public void UpdateMetadata(Track track)
+    {
+        Isrc = track.Isrc ?? Isrc;
+        AlbumArtists = [.. track.AlbumArtists];
+        Year = track.Year;
+        TrackNumber = track.TrackNumber;
+        DiscNumber = track.DiscNumber;
+        CoverUrl = track.CoverUrl;
+    }
 
     /// <summary>Change l'état si la transition est autorisée, sinon lève <see cref="InvalidTrackTransitionException"/>.</summary>
     public void TransitionTo(TrackState next, DateTimeOffset now, string? reason = null)
@@ -71,9 +109,25 @@ public sealed class PlaylistTrack
         MatchQuality = formatLabel;
     }
 
+    public void SetReviewCandidates(IEnumerable<MatchResult> results) =>
+        ReviewCandidates = results
+            .OrderByDescending(r => r.Score)
+            .Take(MaxReviewCandidates)
+            .Select(ReviewCandidate.From)
+            .ToList();
+
+    /// <summary>Retient un candidat à la main ; le titre repart en attente pour être téléchargé.</summary>
+    public void Choose(ReviewCandidate candidate, DateTimeOffset now)
+    {
+        TransitionTo(TrackState.Pending, now, "choix manuel");
+        ChosenCandidate = candidate;
+    }
+
     public void ClearMatch()
     {
         MatchSource = MatchId = MatchTitle = MatchQuality = FilePath = null;
         MatchScore = null;
+        ChosenCandidate = null;
+        ReviewCandidates = [];
     }
 }
