@@ -49,11 +49,11 @@
             [value]="clientId()"
             (input)="onClientIdInput($event)"
           />
-          <button class="btn" type="submit" [disabled]="saving() || !clientIdChanged()">Enregistrer</button>
+          <button class="btn" type="submit" [disabled]="clientIdSaving() || !clientIdChanged()">Enregistrer</button>
         </div>
-        @if (saveError()) {
-          <p class="alert alert--error">{{ saveError() }}</p>
-        } @else if (saved()) {
+        @if (clientIdError()) {
+          <p class="alert alert--error">{{ clientIdError() }}</p>
+        } @else if (clientIdSaved()) {
           <p class="hint">Enregistré.</p>
         }
         @if (spotify.status(); as status) {
@@ -64,4 +64,85 @@
       </form>
     </section>
   </div>
+
+  <form class="grid" (submit)="saveDownloadSettings($event)">
+    <section class="card">
+      <h2 class="section-title">Téléchargement</h2>
+
+      <label class="field">
+        <span class="field__label">Dossier de destination</span>
+        <input
+          class="input"
+          type="text"
+          spellcheck="false"
+          [placeholder]="defaultDestination()"
+          [value]="destinationFolder()"
+          (input)="edit(destinationFolder, $event)"
+        />
+        <span class="hint">Un sous-dossier est créé par playlist. Vide : {{ defaultDestination() }}</span>
+      </label>
+
+      <div class="pair">
+        <label class="field">
+          <span class="field__label">Nommage des fichiers</span>
+          <input class="input" type="text" spellcheck="false" [value]="namingPattern()" (input)="edit(namingPattern, $event)" />
+          <span class="hint mono">{{ '{artiste} {titre} {album} {numero}' }}</span>
+        </label>
+        <label class="field">
+          <span class="field__label">Téléchargements simultanés</span>
+          <input
+            class="input"
+            type="number"
+            min="1"
+            max="16"
+            [value]="maxConcurrentDownloads()"
+            (input)="edit(maxConcurrentDownloads, $event)"
+          />
+        </label>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 class="section-title">Qualité et matching</h2>
+
+      <div class="field">
+        <span class="field__label">Ordre de préférence</span>
+        <div class="chips">
+          @for (quality of qualityOrder(); track quality; let last = $last) {
+            <span class="chip mono">{{ quality }}</span>
+            @if (!last) {
+              <span class="chips__sep mono">puis</span>
+            }
+          }
+        </div>
+      </div>
+
+      <div class="pair">
+        <label class="field">
+          <span class="field__label">Seuil de validation automatique</span>
+          <input class="input" type="text" inputmode="decimal" [value]="matchThreshold()" (input)="edit(matchThreshold, $event)" />
+        </label>
+        <label class="field">
+          <span class="field__label">Tolérance de durée (secondes)</span>
+          <input
+            class="input"
+            type="number"
+            min="0"
+            max="60"
+            [value]="durationTolerance()"
+            (input)="edit(durationTolerance, $event)"
+          />
+        </label>
+      </div>
+    </section>
+
+    <div class="save-bar">
+      @if (saveError()) {
+        <p class="alert alert--error">{{ saveError() }}</p>
+      } @else if (saved()) {
+        <p class="hint">Réglages enregistrés.</p>
+      }
+      <button class="btn btn--primary" type="submit" [disabled]="saving() || !settings.current()">Enregistrer</button>
+    </div>
+  </form>
 </section>

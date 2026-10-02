@@ -13,6 +13,11 @@
   gap: $space-6;
 }
 
+.header__actions {
+  display: flex;
+  gap: $space-4;
+}
+
 .header__text {
   display: flex;
   flex-direction: column;

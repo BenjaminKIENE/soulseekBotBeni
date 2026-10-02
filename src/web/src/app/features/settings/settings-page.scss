@@ -52,6 +52,37 @@
   font-size: $font-size-sm;
 }
 
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: $space-4;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $space-3;
+}
+
+.chip {
+  padding: $space-2 $space-4;
+  border: $border-width solid $color-border-strong;
+  border-radius: $radius-md;
+}
+
+.chips__sep {
+  color: $color-text-muted;
+}
+
+.save-bar {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: $space-4;
+}
+
 .row {
   display: flex;
   gap: $space-4;

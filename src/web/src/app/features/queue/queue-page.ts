@@ -1,6 +1,6 @@
-import { ChangeDetectionStrategy, Component, effect, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { PlaylistsService } from '../../core/services/playlists.service';
+import { ActionOutcome, PlaylistsService } from '../../core/services/playlists.service';
 import { ProgressBar } from '../../shared/progress-bar/progress-bar';
 import { StateBadge } from '../../shared/state-badge/state-badge';
 
@@ -17,9 +17,27 @@ export class QueuePage {
   /** Paramètre de route ; absent sur /queue (on affiche alors la dernière playlist importée). */
   readonly id = input<string>();
 
+  protected readonly busy = signal(false);
+  protected readonly actionError = signal<string | null>(null);
+
   constructor() {
     effect(() => {
       void this.playlists.loadQueue(this.id());
     });
+  }
+
+  protected togglePause(paused: boolean): Promise<void> {
+    return this.run(() => (paused ? this.playlists.resume() : this.playlists.pause()));
+  }
+
+  protected retryFailed(): Promise<void> {
+    return this.run(() => this.playlists.retryFailed());
+  }
+
+  private async run(action: () => Promise<ActionOutcome>): Promise<void> {
+    this.busy.set(true);
+    const outcome = await action();
+    this.busy.set(false);
+    this.actionError.set(outcome.ok ? null : outcome.message);
   }
 }

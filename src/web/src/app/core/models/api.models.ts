@@ -36,6 +36,24 @@ export interface TrackDto {
   isrc: string | null;
   state: TrackState;
   stateReason: string | null;
+  source: string | null;
+  quality: string | null;
+  score: number | null;
+}
+
+export interface TrackChangedMessage {
+  playlistId: string;
+  track: TrackDto;
+}
+
+export interface TrackProgressMessage {
+  playlistId: string;
+  trackId: string;
+  percent: number;
+}
+
+export interface PlaylistChangedMessage {
+  playlistId: string;
 }
 
 export interface PlaylistDetail {
@@ -44,6 +62,7 @@ export interface PlaylistDetail {
   owner: string | null;
   sourceUrl: string;
   importedAt: string;
+  isPaused: boolean;
   counts: StateCounts;
   tracks: TrackDto[];
 }
@@ -63,12 +82,14 @@ export interface AppSettings {
   matchThreshold: number;
   durationToleranceSeconds: number;
   youtubeFallback: boolean;
+  matchWeights: { text: number; duration: number; quality: number };
 }
 
 export interface SettingsResponse {
   settings: AppSettings;
   hasSoulseekPassword: boolean;
   spotifyConnected: boolean;
+  defaultDestinationFolder: string;
 }
 
 export interface ToolStatus {

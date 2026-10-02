@@ -16,8 +16,12 @@ export interface TrackRow {
   title: string;
   artists: string;
   duration: string;
+  source: string;
+  quality: string;
+  score: string;
   state: TrackState;
-  stateReason: string | null;
+  /** Précision affichée à côté de l'état (« 62 % », « introuvable »…). */
+  stateDetail: string | null;
 }
 
 export interface QueueView {
@@ -25,14 +29,42 @@ export interface QueueView {
   name: string;
   subtitle: string;
   percentDone: number;
+  isPaused: boolean;
+  canRetryFailed: boolean;
   counts: StateCounts;
   rows: TrackRow[];
 }
+
+const EMPTY = '—';
 
 export function formatDuration(totalSeconds: number): string {
   const minutes = Math.floor(totalSeconds / 60);
   const seconds = totalSeconds % 60;
   return `${minutes}:${seconds.toString().padStart(2, '0')}`;
+}
+
+/** Décompte par catégorie d'affichage (même regroupement que l'API). */
+export function countStates(tracks: TrackDto[]): StateCounts {
+  const counts: StateCounts = { done: 0, inProgress: 0, needsReview: 0, failed: 0, pending: 0 };
+  for (const track of tracks) {
+    switch (track.state) {
+      case 'Done':
+        counts.done++;
+        break;
+      case 'NeedsReview':
+        counts.needsReview++;
+        break;
+      case 'Failed':
+        counts.failed++;
+        break;
+      case 'Pending':
+        counts.pending++;
+        break;
+      default:
+        counts.inProgress++;
+    }
+  }
+  return counts;
 }
 
 function total(counts: StateCounts): number {
@@ -68,27 +100,40 @@ export function toPlaylistCard(summary: PlaylistSummary): PlaylistCard {
   };
 }
 
-function toTrackRow(track: TrackDto, digits: number): TrackRow {
+function stateDetail(track: TrackDto, progress: number | undefined): string | null {
+  if (track.state === 'Downloading') return progress === undefined ? null : `${progress} %`;
+  if (track.state === 'Failed') return track.stateReason;
+  return null;
+}
+
+function toTrackRow(track: TrackDto, digits: number, progress: number | undefined): TrackRow {
   return {
     id: track.id,
     number: track.position.toString().padStart(digits, '0'),
     title: track.title,
     artists: track.artists.join(', '),
     duration: formatDuration(track.durationSeconds),
+    source: track.source ?? EMPTY,
+    quality: track.quality ?? EMPTY,
+    score: track.score === null ? EMPTY : track.score.toFixed(2),
     state: track.state,
-    stateReason: track.stateReason,
+    stateDetail: stateDetail(track, progress),
   };
 }
 
-export function toQueueView(detail: PlaylistDetail): QueueView {
-  const percent = percentDone(detail.counts);
+/** @param progress avancement des téléchargements en cours, par identifiant de titre. */
+export function toQueueView(detail: PlaylistDetail, progress: ReadonlyMap<string, number>): QueueView {
+  const counts = countStates(detail.tracks);
+  const percent = percentDone(counts);
   const digits = Math.max(2, detail.tracks.length.toString().length);
   return {
     id: detail.id,
     name: detail.name,
-    subtitle: `${plural(detail.tracks.length, 'titre')} · ${plural(detail.counts.done, 'terminé')} · ${percent} %`,
+    subtitle: `${plural(detail.tracks.length, 'titre')} · ${plural(counts.done, 'terminé')} · ${percent} %`,
     percentDone: percent,
-    counts: detail.counts,
-    rows: detail.tracks.map((t) => toTrackRow(t, digits)),
+    isPaused: detail.isPaused,
+    canRetryFailed: counts.failed > 0,
+    counts,
+    rows: detail.tracks.map((t) => toTrackRow(t, digits, progress.get(t.id))),
   };
 }

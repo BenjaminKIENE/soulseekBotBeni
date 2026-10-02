@@ -1,10 +1,11 @@
 using PlaylistFetcher.Core.Pipeline;
 using PlaylistFetcher.Core.Settings;
+using PlaylistFetcher.Infrastructure.Files;
 
 namespace PlaylistFetcher.Api.Endpoints;
 
 /// <summary>Réglages vus par le front : les secrets ne sont jamais renvoyés, seulement leur présence.</summary>
-public sealed record SettingsResponse(AppSettings Settings, bool HasSoulseekPassword, bool SpotifyConnected);
+public sealed record SettingsResponse(AppSettings Settings, bool HasSoulseekPassword, bool SpotifyConnected, string DefaultDestinationFolder);
 
 /// <param name="SoulseekPassword"><c>null</c> : inchangé ; chaîne vide : supprimé ; sinon : remplacé.</param>
 public sealed record SettingsUpdateRequest(AppSettings Settings, string? SoulseekPassword);
@@ -42,7 +43,8 @@ public static class SettingsEndpoints
     private static async Task<SettingsResponse> BuildResponseAsync(ISettingsStore store, CancellationToken ct) => new(
         await store.GetAsync(ct),
         await store.HasSecretAsync(SecretNames.SoulseekPassword, ct),
-        await store.HasSecretAsync(SecretNames.SpotifyTokens, ct));
+        await store.HasSecretAsync(SecretNames.SpotifyTokens, ct),
+        DestinationFolder.Resolve(new AppSettings()));
 
     private static AppSettings Normalize(AppSettings s) => s with
     {

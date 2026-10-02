@@ -5,9 +5,21 @@
     <header class="header">
       <div class="header__text">
         <h1 class="title">{{ queue.name }}</h1>
-        <p class="subtitle mono">{{ queue.subtitle }}</p>
+        <p class="subtitle mono">{{ queue.subtitle }}@if (queue.isPaused) { · en pause}</p>
+      </div>
+      <div class="header__actions">
+        @if (queue.canRetryFailed) {
+          <button class="btn" type="button" [disabled]="busy()" (click)="retryFailed()">Relancer les échecs</button>
+        }
+        <button class="btn btn--primary" type="button" [disabled]="busy()" (click)="togglePause(queue.isPaused)">
+          {{ queue.isPaused ? 'Reprendre' : 'Mettre en pause' }}
+        </button>
       </div>
     </header>
+
+    @if (actionError()) {
+      <p class="alert alert--error">{{ actionError() }}</p>
+    }
 
     <app-progress-bar [percent]="queue.percentDone" />
 
@@ -56,10 +68,10 @@
                 <span class="track-artists">{{ row.artists }}</span>
               </td>
               <td class="mono">{{ row.duration }}</td>
-              <td class="muted">—</td>
-              <td class="mono muted">—</td>
-              <td class="mono muted">—</td>
-              <td><app-state-badge [state]="row.state" [detail]="row.stateReason" /></td>
+              <td>{{ row.source }}</td>
+              <td class="mono">{{ row.quality }}</td>
+              <td class="mono">{{ row.score }}</td>
+              <td><app-state-badge [state]="row.state" [detail]="row.stateDetail" /></td>
             </tr>
           }
         </tbody>

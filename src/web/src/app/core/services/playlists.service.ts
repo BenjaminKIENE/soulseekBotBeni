@@ -1,24 +1,55 @@
 import { HttpClient } from '@angular/common/http';
-import { Injectable, inject, signal } from '@angular/core';
-import { firstValueFrom } from 'rxjs';
+import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { debounceTime, firstValueFrom, merge } from 'rxjs';
 import { problemMessage } from '../http/problem';
-import { ImportPlaylistResponse, PlaylistDetail, PlaylistSummary } from '../models/api.models';
+import { ImportPlaylistResponse, PlaylistDetail, PlaylistSummary, TrackChangedMessage } from '../models/api.models';
 import { PlaylistCard, QueueView, toPlaylistCard, toQueueView } from '../models/view.models';
+import { QueueHubService } from '../realtime/queue-hub.service';
 
 export type ImportOutcome =
   | { ok: true; playlistId: string; alreadyImported: boolean }
   | { ok: false; message: string };
 
+export type ActionOutcome = { ok: true } | { ok: false; message: string };
+
 @Injectable({ providedIn: 'root' })
 export class PlaylistsService {
   private readonly http = inject(HttpClient);
+  private readonly hub = inject(QueueHubService);
 
   readonly recent = signal<PlaylistCard[]>([]);
   readonly recentError = signal<string | null>(null);
 
-  readonly queue = signal<QueueView | null>(null);
+  /** Playlist affichée dans la File d'attente, mise à jour en temps réel. */
+  private readonly detail = signal<PlaylistDetail | null>(null);
+  private readonly progress = signal<ReadonlyMap<string, number>>(new Map());
+  readonly queue = computed<QueueView | null>(() => {
+    const detail = this.detail();
+    return detail ? toQueueView(detail, this.progress()) : null;
+  });
   readonly queueLoading = signal(false);
   readonly queueError = signal<string | null>(null);
+
+  constructor() {
+    const destroyRef = inject(DestroyRef);
+    this.hub.start();
+
+    this.hub.trackChanged$.pipe(takeUntilDestroyed(destroyRef)).subscribe((m) => this.applyTrackChange(m));
+    this.hub.trackProgress$.pipe(takeUntilDestroyed(destroyRef)).subscribe((m) => {
+      if (this.detail()?.id !== m.playlistId) return;
+      this.progress.update((map) => new Map(map).set(m.trackId, m.percent));
+    });
+    this.hub.playlistChanged$.pipe(takeUntilDestroyed(destroyRef)).subscribe((m) => {
+      if (this.detail()?.id === m.playlistId) void this.reloadQueue();
+    });
+    this.hub.reconnected$.pipe(takeUntilDestroyed(destroyRef)).subscribe(() => void this.reloadQueue());
+
+    // Liste des playlists récentes : rafraîchie au plus une fois par seconde pendant les téléchargements.
+    merge(this.hub.trackChanged$, this.hub.playlistChanged$, this.hub.reconnected$)
+      .pipe(debounceTime(1000), takeUntilDestroyed(destroyRef))
+      .subscribe(() => void this.loadRecent());
+  }
 
   async loadRecent(): Promise<void> {
     try {
@@ -49,16 +80,66 @@ export class PlaylistsService {
     try {
       const targetId = id ?? (await this.latestId());
       if (!targetId) {
-        this.queue.set(null);
+        this.detail.set(null);
         return;
       }
-      const detail = await firstValueFrom(this.http.get<PlaylistDetail>(`/api/playlists/${targetId}`));
-      this.queue.set(toQueueView(detail));
+      this.progress.set(new Map());
+      this.detail.set(await firstValueFrom(this.http.get<PlaylistDetail>(`/api/playlists/${targetId}`)));
     } catch (error) {
-      this.queue.set(null);
+      this.detail.set(null);
       this.queueError.set(problemMessage(error));
     } finally {
       this.queueLoading.set(false);
+    }
+  }
+
+  pause(): Promise<ActionOutcome> {
+    return this.queueAction('pause');
+  }
+
+  resume(): Promise<ActionOutcome> {
+    return this.queueAction('resume');
+  }
+
+  retryFailed(): Promise<ActionOutcome> {
+    return this.queueAction('retry-failed');
+  }
+
+  private async queueAction(action: 'pause' | 'resume' | 'retry-failed'): Promise<ActionOutcome> {
+    const id = this.detail()?.id;
+    if (!id) return { ok: false, message: 'Aucune playlist affichée.' };
+    try {
+      this.detail.set(await firstValueFrom(this.http.post<PlaylistDetail>(`/api/playlists/${id}/${action}`, null)));
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, message: problemMessage(error) };
+    }
+  }
+
+  private async reloadQueue(): Promise<void> {
+    const id = this.detail()?.id;
+    if (!id) return;
+    try {
+      this.detail.set(await firstValueFrom(this.http.get<PlaylistDetail>(`/api/playlists/${id}`)));
+    } catch {
+      // Conserve l'affichage courant ; la prochaine reconnexion rechargera.
+    }
+  }
+
+  private applyTrackChange(message: TrackChangedMessage): void {
+    const detail = this.detail();
+    if (!detail || detail.id !== message.playlistId) return;
+
+    this.detail.set({
+      ...detail,
+      tracks: detail.tracks.map((t) => (t.id === message.track.id ? message.track : t)),
+    });
+    if (message.track.state !== 'Downloading') {
+      this.progress.update((map) => {
+        const next = new Map(map);
+        next.delete(message.track.id);
+        return next;
+      });
     }
   }
 
