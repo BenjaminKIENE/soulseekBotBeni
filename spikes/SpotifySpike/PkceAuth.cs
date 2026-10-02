@@ -44,12 +44,10 @@ public sealed class PkceAuth(HttpClient http, string clientId, int port)
         Console.WriteLine($"Si rien ne s'ouvre : {url}");
         Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
 
-        var callback = await WaitForCallbackAsync(listener, ct);
+        var callback = await WaitForCallbackAsync(listener, state, ct);
 
         if (callback["error"] is { } error)
             throw new InvalidOperationException($"Autorisation refusée : {error}");
-        if (callback["state"] != state)
-            throw new InvalidOperationException("State OAuth invalide (possible CSRF).");
         var code = callback["code"] ?? throw new InvalidOperationException("Code d'autorisation absent.");
 
         return await RequestTokenAsync(new Dictionary<string, string>
@@ -93,7 +91,11 @@ public sealed class PkceAuth(HttpClient http, string clientId, int port)
             root.TryGetProperty("scope", out var s) ? s.GetString() ?? "" : "");
     }
 
-    private static async Task<System.Collections.Specialized.NameValueCollection> WaitForCallbackAsync(TcpListener listener, CancellationToken ct)
+    /// <summary>
+    /// Attend le callback portant le state attendu. Un callback au state inconnu (onglet d'une tentative
+    /// précédente, ou requête forgée) est refusé sans interrompre l'attente.
+    /// </summary>
+    private static async Task<System.Collections.Specialized.NameValueCollection> WaitForCallbackAsync(TcpListener listener, string expectedState, CancellationToken ct)
     {
         while (true)
         {
@@ -104,21 +106,28 @@ public sealed class PkceAuth(HttpClient http, string clientId, int port)
             var requestLine = await reader.ReadLineAsync(ct) ?? "";
             var parts = requestLine.Split(' ');
             var target = parts.Length > 1 ? parts[1] : "";
-            var isCallback = target.StartsWith("/callback", StringComparison.Ordinal);
+            var queryIndex = target.IndexOf('?');
+            var query = HttpUtility.ParseQueryString(queryIndex >= 0 ? target[(queryIndex + 1)..] : "");
 
-            var html = isCallback
-                ? "<html><body style=\"font-family:sans-serif\">Autorisation reçue, vous pouvez fermer cet onglet.</body></html>"
-                : "<html><body>Not found</body></html>";
-            var payload = Encoding.UTF8.GetBytes(html);
-            var header = $"HTTP/1.1 {(isCallback ? "200 OK" : "404 Not Found")}\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {payload.Length}\r\nConnection: close\r\n\r\n";
+            var isCallback = target.StartsWith("/callback", StringComparison.Ordinal);
+            var accepted = isCallback && query["state"] == expectedState;
+
+            var (status, message) = (isCallback, accepted) switch
+            {
+                (true, true) => ("200 OK", "Autorisation reçue, vous pouvez fermer cet onglet."),
+                (true, false) => ("400 Bad Request", "Lien d'autorisation expiré : utilisez le dernier lien affiché dans la console."),
+                _ => ("404 Not Found", "Not found"),
+            };
+            if (isCallback && !accepted)
+                Console.WriteLine("Callback ignoré : state inconnu (ancien onglet ?). En attente du bon callback…");
+
+            var payload = Encoding.UTF8.GetBytes($"<html><body style=\"font-family:sans-serif\">{message}</body></html>");
+            var header = $"HTTP/1.1 {status}\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {payload.Length}\r\nConnection: close\r\n\r\n";
             await stream.WriteAsync(Encoding.ASCII.GetBytes(header), ct);
             await stream.WriteAsync(payload, ct);
 
-            if (isCallback)
-            {
-                var queryIndex = target.IndexOf('?');
-                return HttpUtility.ParseQueryString(queryIndex >= 0 ? target[(queryIndex + 1)..] : "");
-            }
+            if (accepted)
+                return query;
         }
     }
 

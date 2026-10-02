@@ -5,6 +5,8 @@ using SpotifySpike;
 // Spike phase 1 : OAuth PKCE + lecture de playlists, sortie console.
 // Usage : $env:SPOTIFY_CLIENT_ID="..." ; dotnet run --project spikes/SpotifySpike [lien_playlist ...]
 
+Console.OutputEncoding = System.Text.Encoding.UTF8;
+
 var clientId = Environment.GetEnvironmentVariable("SPOTIFY_CLIENT_ID");
 if (string.IsNullOrWhiteSpace(clientId))
 {
