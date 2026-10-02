@@ -62,7 +62,7 @@ public class MatcherTests
 
         var best = results.Select(c => _matcher.Score(Rainbow, c, Options)).MaxBy(r => r.Score)!;
 
-        Assert.Equal("Paul Elstak - Topic", best.Candidate.Uploader);
+        Assert.Equal("Paul Elstak - Topic", best.Candidate.Context);
     }
 
     [Fact]
@@ -162,6 +162,51 @@ public class MatcherTests
         var result = _matcher.Score(Rainbow, YouTube("Crazy Frog - Axel F", "Crazy Frog", 207), durationOnly);
 
         Assert.Equal(1, result.Score);
+    }
+
+    private static Candidate Soulseek(PeerInfo peer, AudioQuality quality = AudioQuality.Flac) =>
+        new("Soulseek", @"Music\Paul Elstak - May the Forze\08 - Rainbow in the Sky.flac", "Rainbow in the Sky",
+            "Paul Elstak - May the Forze", TimeSpan.FromSeconds(207), quality, "FLAC", peer, 30_000_000);
+
+    private static readonly Track RainbowWithAlbum = new("Rainbow in the Sky", ["Paul Elstak"], "May the Forze", TimeSpan.FromSeconds(207), null, null);
+
+    [Fact]
+    public void Soulseek_flac_with_artist_album_folder_and_free_fast_peer_scores_near_one()
+    {
+        var result = _matcher.Score(RainbowWithAlbum, Soulseek(new PeerInfo("p", true, 0, 2_000_000)), Options);
+
+        Assert.True(result.Score >= 0.95, $"score {result.Score}");
+        Assert.Empty(result.Notes);
+    }
+
+    [Fact]
+    public void Busy_slow_peer_is_ranked_below_a_free_fast_one_and_explained()
+    {
+        var free = _matcher.Score(RainbowWithAlbum, Soulseek(new PeerInfo("a", true, 0, 2_000_000)), Options);
+        var busy = _matcher.Score(RainbowWithAlbum, Soulseek(new PeerInfo("b", false, 14, 30_000)), Options);
+
+        Assert.True(free.Score - busy.Score >= 0.08, $"{free.Score} vs {busy.Score}");
+        Assert.Contains("Pas de slot libre", busy.Notes);
+        Assert.Contains("14 en file chez le pair", busy.Notes);
+        Assert.Contains("Débit faible", busy.Notes);
+    }
+
+    [Fact]
+    public void Peer_weight_does_not_apply_to_youtube()
+    {
+        var withPeerWeight = Options with { Weights = new MatchWeights { Peer = 10 } };
+        var candidate = YouTube("Rainbow in the Sky", "Paul Elstak - Topic", 208);
+
+        Assert.Equal(_matcher.Score(Rainbow, candidate, Options).Score, _matcher.Score(Rainbow, candidate, withPeerWeight).Score);
+    }
+
+    [Fact]
+    public void Album_words_in_the_folder_do_not_lower_the_score()
+    {
+        var noAlbum = _matcher.Score(Rainbow, Soulseek(new PeerInfo("p", true, 0, 2_000_000)), Options);
+        var withAlbum = _matcher.Score(RainbowWithAlbum, Soulseek(new PeerInfo("p", true, 0, 2_000_000)), Options);
+
+        Assert.True(withAlbum.Score > noAlbum.Score);
     }
 
     [Fact]

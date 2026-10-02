@@ -140,25 +140,25 @@ public sealed class DownloadQueue(
         }
     }
 
-    /// <summary>Persiste chaque transition puis la diffuse ; limite la diffusion de l'avancement aux pas de 1 %.</summary>
+    /// <summary>Persiste chaque transition puis la diffuse ; ne diffuse l'avancement que s'il change (pas de 1 %).</summary>
     private sealed class Sink(IPlaylistRepository repository, ITrackEvents events, ILogger logger) : ITrackSink
     {
-        private int _lastPercent = -1;
+        private (int? Percent, string? Status) _last = (-1, null);
 
         public async Task SaveAsync(PlaylistTrack track, CancellationToken ct)
         {
             await repository.SaveChangesAsync(ct);
-            _lastPercent = -1;
+            _last = (-1, null);
             await events.TrackChangedAsync(track, ct);
         }
 
-        public void ReportProgress(PlaylistTrack track, double percent)
+        public void ReportProgress(PlaylistTrack track, DownloadProgress progress)
         {
-            var rounded = (int)Math.Floor(percent);
-            if (rounded == _lastPercent)
+            var current = (progress.Percent is { } p ? (int?)Math.Floor(p) : null, progress.Status);
+            if (current == _last)
                 return;
-            _lastPercent = rounded;
-            _ = events.ProgressAsync(track.PlaylistId, track.Id, rounded, CancellationToken.None)
+            _last = current;
+            _ = events.ProgressAsync(track.PlaylistId, track.Id, current.Item1, current.Status, CancellationToken.None)
                 .ContinueWith(t => logger.LogDebug(t.Exception, "Diffusion de l'avancement échouée."), TaskContinuationOptions.OnlyOnFaulted);
         }
     }

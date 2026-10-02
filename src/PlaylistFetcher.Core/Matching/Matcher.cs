@@ -8,6 +8,9 @@ public sealed record MatchWeights
     public double Text { get; init; } = 0.6;
     public double Duration { get; init; } = 0.3;
     public double Quality { get; init; } = 0.1;
+
+    /// <summary>Disponibilité du pair (slot libre, file, débit) : candidats Soulseek uniquement.</summary>
+    public double Peer { get; init; } = 0.15;
 }
 
 /// <summary>Paramètres du matcher, issus des réglages.</summary>
@@ -27,8 +30,8 @@ public interface IMatcher
 
 /// <summary>
 /// Score pondéré d'un candidat face au titre de référence : ressemblance titre + artiste après normalisation,
-/// écart de durée (tolérance puis pénalité linéaire), rang de qualité. Une différence de version
-/// (remix, live, extended…) d'un seul côté pénalise fortement le total. Code pur, sans I/O.
+/// écart de durée (tolérance puis pénalité linéaire), rang de qualité et, pour Soulseek, disponibilité du pair.
+/// Une différence de version (remix, live, extended…) d'un seul côté pénalise fortement le total. Code pur, sans I/O.
 /// </summary>
 public sealed class Matcher : IMatcher
 {
@@ -39,6 +42,10 @@ public sealed class Matcher : IMatcher
     private const double UnknownDurationScore = 0.5;
     private const double MinTokenSimilarity = 0.8;
 
+    /// <summary>Débit d'envoi jugé confortable (1 Mo/s) et seuil de la remarque « débit faible » (100 ko/s).</summary>
+    private const double ComfortableSpeed = 1_000_000;
+    private const double SlowSpeed = 100_000;
+
     public MatchResult Score(Track reference, Candidate candidate, MatchOptions options)
     {
         var notes = new List<string>();
@@ -48,8 +55,14 @@ public sealed class Matcher : IMatcher
         var quality = QualityScore(candidate.Quality, options.QualityOrder, notes);
 
         var w = options.Weights;
+        var weighted = w.Text * text + w.Duration * duration + w.Quality * quality;
         var totalWeight = w.Text + w.Duration + w.Quality;
-        var score = totalWeight <= 0 ? 0 : (w.Text * text + w.Duration * duration + w.Quality * quality) / totalWeight;
+        if (candidate.Peer is { } peer)
+        {
+            weighted += w.Peer * PeerScore(peer, notes);
+            totalWeight += w.Peer;
+        }
+        var score = totalWeight <= 0 ? 0 : weighted / totalWeight;
 
         var referenceTags = TextNormalizer.VersionTags(reference.Title);
         var candidateTags = TextNormalizer.VersionTags(candidate.Title);
@@ -65,7 +78,7 @@ public sealed class Matcher : IMatcher
 
     private static double TextScore(Track reference, Candidate candidate)
     {
-        var candidateTokens = TextNormalizer.Tokens($"{candidate.Title} {TextNormalizer.CleanUploader(candidate.Uploader)}");
+        var candidateTokens = TextNormalizer.Tokens($"{candidate.Title} {TextNormalizer.CleanUploader(candidate.Context)}");
         if (candidateTokens.Count == 0)
             return 0;
 
@@ -77,8 +90,12 @@ public sealed class Matcher : IMatcher
             ? 1
             : Math.Max(artistCoverages[0], artistCoverages.Skip(1).DefaultIfEmpty(0).Max() * 0.8);
 
-        // Part des mots du candidat expliqués par la référence : pénalise les titres chargés d'autre chose.
-        var referenceTokens = titleTokens.Concat(reference.Artists.SelectMany(TextNormalizer.Tokens)).ToList();
+        // Part des mots du candidat expliqués par la référence (album compris, souvent présent dans les dossiers Soulseek) :
+        // pénalise les titres chargés d'autre chose.
+        var referenceTokens = titleTokens
+            .Concat(reference.Artists.SelectMany(TextNormalizer.Tokens))
+            .Concat(TextNormalizer.Tokens(reference.Album))
+            .ToList();
         var precision = Coverage(candidateTokens, referenceTokens);
 
         return 0.55 * titleCoverage + 0.30 * artistCoverage + 0.15 * precision;
@@ -151,5 +168,23 @@ public sealed class Matcher : IMatcher
         if (rank < 0 || order.Count <= 1)
             return rank == 0 ? 1 : 0.5;
         return 1 - 0.5 * rank / (order.Count - 1);
+    }
+
+    /// <summary>Slot libre (50 %), file d'attente courte (25 %), débit (25 %, échelle logarithmique).</summary>
+    private static double PeerScore(PeerInfo peer, List<string> notes)
+    {
+        if (!peer.HasFreeSlot)
+            notes.Add("Pas de slot libre");
+        if (peer.QueueLength > 0)
+            notes.Add($"{peer.QueueLength} en file chez le pair");
+        if (peer.UploadSpeed < SlowSpeed)
+            notes.Add("Débit faible");
+
+        var slot = peer.HasFreeSlot ? 1.0 : 0.0;
+        var queue = 1.0 / (1 + peer.QueueLength / 5.0);
+        var speed = peer.UploadSpeed <= 0
+            ? 0
+            : Math.Clamp(Math.Log10(peer.UploadSpeed / 10_000.0) / Math.Log10(ComfortableSpeed / 10_000.0), 0, 1);
+        return 0.5 * slot + 0.25 * queue + 0.25 * speed;
     }
 }

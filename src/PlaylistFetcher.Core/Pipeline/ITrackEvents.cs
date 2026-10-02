@@ -7,7 +7,7 @@ public interface ITrackEvents
 {
     Task TrackChangedAsync(PlaylistTrack track, CancellationToken ct);
 
-    Task ProgressAsync(Guid playlistId, Guid trackId, int percent, CancellationToken ct);
+    Task ProgressAsync(Guid playlistId, Guid trackId, int? percent, string? status, CancellationToken ct);
 
     Task PlaylistChangedAsync(Guid playlistId, CancellationToken ct);
 }

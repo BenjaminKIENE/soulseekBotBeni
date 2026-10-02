@@ -13,7 +13,7 @@ public sealed class QueueHub : Hub
 
 public sealed record TrackChangedMessage(Guid PlaylistId, TrackDto Track);
 
-public sealed record TrackProgressMessage(Guid PlaylistId, Guid TrackId, int Percent);
+public sealed record TrackProgressMessage(Guid PlaylistId, Guid TrackId, int? Percent, string? Status);
 
 public sealed record PlaylistChangedMessage(Guid PlaylistId);
 
@@ -22,8 +22,8 @@ public sealed class SignalRTrackEvents(IHubContext<QueueHub> hub) : ITrackEvents
     public Task TrackChangedAsync(PlaylistTrack track, CancellationToken ct) =>
         hub.Clients.All.SendAsync("trackChanged", new TrackChangedMessage(track.PlaylistId, TrackDto.From(track)), ct);
 
-    public Task ProgressAsync(Guid playlistId, Guid trackId, int percent, CancellationToken ct) =>
-        hub.Clients.All.SendAsync("trackProgress", new TrackProgressMessage(playlistId, trackId, percent), ct);
+    public Task ProgressAsync(Guid playlistId, Guid trackId, int? percent, string? status, CancellationToken ct) =>
+        hub.Clients.All.SendAsync("trackProgress", new TrackProgressMessage(playlistId, trackId, percent, status), ct);
 
     public Task PlaylistChangedAsync(Guid playlistId, CancellationToken ct) =>
         hub.Clients.All.SendAsync("playlistChanged", new PlaylistChangedMessage(playlistId), ct);

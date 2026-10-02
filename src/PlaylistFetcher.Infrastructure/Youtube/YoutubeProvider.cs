@@ -30,6 +30,10 @@ public sealed class YoutubeProvider(ProcessRunner runner, ILogger<YoutubeProvide
 
     public string Name => SourceName;
 
+    public bool IsFallback => true;
+
+    public int MaxDownloadAttempts => 2;
+
     public async Task<IReadOnlyList<Candidate>> SearchAsync(Track track, CancellationToken ct)
     {
         var query = $"{string.Join(" ", track.Artists.Take(2))} {track.Title}".Trim();
@@ -63,7 +67,7 @@ public sealed class YoutubeProvider(ProcessRunner runner, ILogger<YoutubeProvide
     public async Task<DownloadResult> DownloadAsync(
         Candidate candidate,
         string destinationWithoutExtension,
-        IProgress<double> progress,
+        IProgress<DownloadProgress> progress,
         CancellationToken ct)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(destinationWithoutExtension)!);
@@ -94,7 +98,7 @@ public sealed class YoutubeProvider(ProcessRunner runner, ILogger<YoutubeProvide
                 if (line.StartsWith(ProgressPrefix, StringComparison.Ordinal))
                 {
                     if (ParseProgress(line[ProgressPrefix.Length..]) is { } percent)
-                        progress.Report(percent);
+                        progress.Report(new DownloadProgress(percent));
                 }
                 else if (line.StartsWith(FilePrefix, StringComparison.Ordinal))
                     filePath = line[FilePrefix.Length..].Trim();
@@ -108,7 +112,7 @@ public sealed class YoutubeProvider(ProcessRunner runner, ILogger<YoutubeProvide
         if (filePath is null || !File.Exists(filePath))
             throw new SourceDownloadException("yt-dlp n'a pas indiqué de fichier final.");
 
-        progress.Report(100);
+        progress.Report(new DownloadProgress(100));
         return new DownloadResult(filePath, format ?? "YouTube");
     }
 
