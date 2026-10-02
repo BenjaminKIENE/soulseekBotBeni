@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/PlaylistFetcher.Api/PlaylistFetcher.Api.csproj" />
+    <Project Path="src/PlaylistFetcher.Core/PlaylistFetcher.Core.csproj" />
+    <Project Path="src/PlaylistFetcher.Infrastructure/PlaylistFetcher.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/PlaylistFetcher.Core.Tests/PlaylistFetcher.Core.Tests.csproj" />
+  </Folder>
+</Solution>
