@@ -4,7 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { debounceTime, firstValueFrom, merge } from 'rxjs';
 import { problemMessage } from '../http/problem';
 import { ImportPlaylistResponse, PlaylistDetail, PlaylistSummary, TrackChangedMessage } from '../models/api.models';
-import { PlaylistCard, QueueView, toPlaylistCard, toQueueView } from '../models/view.models';
+import { PlaylistCard, QueueView, TrackProgress, toPlaylistCard, toQueueView } from '../models/view.models';
 import { QueueHubService } from '../realtime/queue-hub.service';
 
 export type ImportOutcome =
@@ -23,7 +23,7 @@ export class PlaylistsService {
 
   /** Playlist affichée dans la File d'attente, mise à jour en temps réel. */
   private readonly detail = signal<PlaylistDetail | null>(null);
-  private readonly progress = signal<ReadonlyMap<string, number>>(new Map());
+  private readonly progress = signal<ReadonlyMap<string, TrackProgress>>(new Map());
   readonly queue = computed<QueueView | null>(() => {
     const detail = this.detail();
     return detail ? toQueueView(detail, this.progress()) : null;
@@ -38,7 +38,7 @@ export class PlaylistsService {
     this.hub.trackChanged$.pipe(takeUntilDestroyed(destroyRef)).subscribe((m) => this.applyTrackChange(m));
     this.hub.trackProgress$.pipe(takeUntilDestroyed(destroyRef)).subscribe((m) => {
       if (this.detail()?.id !== m.playlistId) return;
-      this.progress.update((map) => new Map(map).set(m.trackId, m.percent));
+      this.progress.update((map) => new Map(map).set(m.trackId, { percent: m.percent, status: m.status }));
     });
     this.hub.playlistChanged$.pipe(takeUntilDestroyed(destroyRef)).subscribe((m) => {
       if (this.detail()?.id === m.playlistId) void this.reloadQueue();
@@ -101,11 +101,11 @@ export class PlaylistsService {
     return this.queueAction('resume');
   }
 
-  retryFailed(): Promise<ActionOutcome> {
-    return this.queueAction('retry-failed');
+  retry(): Promise<ActionOutcome> {
+    return this.queueAction('retry');
   }
 
-  private async queueAction(action: 'pause' | 'resume' | 'retry-failed'): Promise<ActionOutcome> {
+  private async queueAction(action: 'pause' | 'resume' | 'retry'): Promise<ActionOutcome> {
     const id = this.detail()?.id;
     if (!id) return { ok: false, message: 'Aucune playlist affichée.' };
     try {

@@ -24,6 +24,7 @@ public class TrackStateMachineTests
         (TrackState.NeedsReview, TrackState.Matched),
         (TrackState.NeedsReview, TrackState.Searching),
         (TrackState.NeedsReview, TrackState.Failed),
+        (TrackState.NeedsReview, TrackState.Pending),
     ];
 
     public static TheoryData<TrackState, TrackState> AllPairs()

@@ -49,7 +49,9 @@ export interface TrackChangedMessage {
 export interface TrackProgressMessage {
   playlistId: string;
   trackId: string;
-  percent: number;
+  percent: number | null;
+  /** Attente chez le pair (« En file chez le pair · 14 »), prioritaire sur le pourcentage. */
+  status: string | null;
 }
 
 export interface PlaylistChangedMessage {

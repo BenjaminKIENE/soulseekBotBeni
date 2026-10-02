@@ -8,8 +8,8 @@
         <p class="subtitle mono">{{ queue.subtitle }}@if (queue.isPaused) { · en pause}</p>
       </div>
       <div class="header__actions">
-        @if (queue.canRetryFailed) {
-          <button class="btn" type="button" [disabled]="busy()" (click)="retryFailed()">Relancer les échecs</button>
+        @if (queue.canRetry) {
+          <button class="btn" type="button" [disabled]="busy()" (click)="retry()">Relancer les titres non trouvés</button>
         }
         <button class="btn btn--primary" type="button" [disabled]="busy()" (click)="togglePause(queue.isPaused)">
           {{ queue.isPaused ? 'Reprendre' : 'Mettre en pause' }}

@@ -46,7 +46,8 @@ public static class DependencyInjection
         services.AddSingleton<SoulseekSession>();
         services.AddHostedService(sp => sp.GetRequiredService<SoulseekSession>());
 
-        // Providers interrogés dans l'ordre d'enregistrement (Soulseek s'ajoutera avant YouTube en phase 4).
+        // Sources principales d'abord, puis sources de repli (voir ISourceProvider.IsFallback).
+        services.AddSingleton<ISourceProvider, SoulseekProvider>();
         services.AddSingleton<ISourceProvider, YoutubeProvider>();
         services.AddSingleton<IMatcher, Matcher>();
         services.AddSingleton<IFileTargets, FileTargets>();

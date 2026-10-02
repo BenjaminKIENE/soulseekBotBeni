@@ -19,8 +19,8 @@ public static class TrackStateMachine
         [TrackState.Done] = [],
         // Relance manuelle.
         [TrackState.Failed] = [TrackState.Pending],
-        // Choix d'un candidat, recherche manuelle, ou « Ignorer ce titre ».
-        [TrackState.NeedsReview] = [TrackState.Matched, TrackState.Searching, TrackState.Failed],
+        // Choix d'un candidat, recherche manuelle, « Ignorer ce titre », ou relance complète.
+        [TrackState.NeedsReview] = [TrackState.Matched, TrackState.Searching, TrackState.Failed, TrackState.Pending],
     };
 
     public static bool CanTransition(TrackState from, TrackState to) => Allowed[from].Contains(to);

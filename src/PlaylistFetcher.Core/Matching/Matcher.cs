@@ -73,7 +73,8 @@ public sealed class Matcher : IMatcher
             notes.Insert(0, $"Version différente : {string.Join(", ", differing)}");
         }
 
-        return new MatchResult(candidate, Math.Round(Math.Clamp(score, 0, 1), 2), notes);
+        // Pas d'arrondi : deux candidats proches doivent rester départagés (FLAC devant MP3 à texte égal).
+        return new MatchResult(candidate, Math.Clamp(score, 0, 1), notes);
     }
 
     private static double TextScore(Track reference, Candidate candidate)

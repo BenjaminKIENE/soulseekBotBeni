@@ -30,8 +30,8 @@ export class QueuePage {
     return this.run(() => (paused ? this.playlists.resume() : this.playlists.pause()));
   }
 
-  protected retryFailed(): Promise<void> {
-    return this.run(() => this.playlists.retryFailed());
+  protected retry(): Promise<void> {
+    return this.run(() => this.playlists.retry());
   }
 
   private async run(action: () => Promise<ActionOutcome>): Promise<void> {

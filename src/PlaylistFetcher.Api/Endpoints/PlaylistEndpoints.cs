@@ -74,14 +74,14 @@ public static class PlaylistEndpoints
         group.MapPost("/{id:guid}/resume", (Guid id, IPlaylistRepository repository, IDownloadQueue queue, ITrackEvents events, CancellationToken ct) =>
             SetPausedAsync(id, false, repository, queue, events, ct));
 
-        // Remet en attente les titres en échec (nouvelle recherche complète).
-        group.MapPost("/{id:guid}/retry-failed", async (Guid id, IPlaylistRepository repository, IDownloadQueue queue,
+        // Remet en attente les titres en échec ou à vérifier (nouvelle recherche complète sur toutes les sources).
+        group.MapPost("/{id:guid}/retry", async (Guid id, IPlaylistRepository repository, IDownloadQueue queue,
             ITrackEvents events, TimeProvider time, CancellationToken ct) =>
         {
             if (await repository.GetAsync(id, ct) is not { } playlist)
                 return Results.NotFound();
 
-            foreach (var track in playlist.Tracks.Where(t => t.State == TrackState.Failed))
+            foreach (var track in playlist.Tracks.Where(t => t.State is TrackState.Failed or TrackState.NeedsReview))
             {
                 track.ClearMatch();
                 track.TransitionTo(TrackState.Pending, time.GetUtcNow());

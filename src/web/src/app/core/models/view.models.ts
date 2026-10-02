@@ -1,4 +1,6 @@
-import { PlaylistDetail, PlaylistSummary, StateCounts, TrackDto, TrackState } from './api.models';
+import { PlaylistDetail, PlaylistSummary, StateCounts, TrackDto, TrackProgressMessage, TrackState } from './api.models';
+
+export type TrackProgress = Pick<TrackProgressMessage, 'percent' | 'status'>;
 
 // Modèles prêts à afficher : les composants n'ont aucun calcul à faire.
 
@@ -30,7 +32,7 @@ export interface QueueView {
   subtitle: string;
   percentDone: number;
   isPaused: boolean;
-  canRetryFailed: boolean;
+  canRetry: boolean;
   counts: StateCounts;
   rows: TrackRow[];
 }
@@ -100,13 +102,16 @@ export function toPlaylistCard(summary: PlaylistSummary): PlaylistCard {
   };
 }
 
-function stateDetail(track: TrackDto, progress: number | undefined): string | null {
-  if (track.state === 'Downloading') return progress === undefined ? null : `${progress} %`;
+function stateDetail(track: TrackDto, progress: TrackProgress | undefined): string | null {
+  if (track.state === 'Downloading') {
+    if (progress?.status) return progress.status;
+    return progress?.percent == null ? null : `${progress.percent} %`;
+  }
   if (track.state === 'Failed') return track.stateReason;
   return null;
 }
 
-function toTrackRow(track: TrackDto, digits: number, progress: number | undefined): TrackRow {
+function toTrackRow(track: TrackDto, digits: number, progress: TrackProgress | undefined): TrackRow {
   return {
     id: track.id,
     number: track.position.toString().padStart(digits, '0'),
@@ -122,7 +127,7 @@ function toTrackRow(track: TrackDto, digits: number, progress: number | undefine
 }
 
 /** @param progress avancement des téléchargements en cours, par identifiant de titre. */
-export function toQueueView(detail: PlaylistDetail, progress: ReadonlyMap<string, number>): QueueView {
+export function toQueueView(detail: PlaylistDetail, progress: ReadonlyMap<string, TrackProgress>): QueueView {
   const counts = countStates(detail.tracks);
   const percent = percentDone(counts);
   const digits = Math.max(2, detail.tracks.length.toString().length);
@@ -132,7 +137,7 @@ export function toQueueView(detail: PlaylistDetail, progress: ReadonlyMap<string
     subtitle: `${plural(detail.tracks.length, 'titre')} · ${plural(counts.done, 'terminé')} · ${percent} %`,
     percentDone: percent,
     isPaused: detail.isPaused,
-    canRetryFailed: counts.failed > 0,
+    canRetry: counts.failed + counts.needsReview > 0,
     counts,
     rows: detail.tracks.map((t) => toTrackRow(t, digits, progress.get(t.id))),
   };
