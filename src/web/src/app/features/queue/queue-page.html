@@ -1,0 +1,74 @@
+@if (playlists.queueError()) {
+  <p class="alert alert--error">{{ playlists.queueError() }}</p>
+} @else if (playlists.queue(); as queue) {
+  <section class="page">
+    <header class="header">
+      <div class="header__text">
+        <h1 class="title">{{ queue.name }}</h1>
+        <p class="subtitle mono">{{ queue.subtitle }}</p>
+      </div>
+    </header>
+
+    <app-progress-bar [percent]="queue.percentDone" />
+
+    <div class="stats">
+      <div class="stat">
+        <span class="stat__value">{{ queue.counts.done }}</span>
+        <span class="stat__label">Terminés</span>
+      </div>
+      <div class="stat stat--active">
+        <span class="stat__value">{{ queue.counts.inProgress }}</span>
+        <span class="stat__label">En cours</span>
+      </div>
+      <div class="stat stat--review">
+        <span class="stat__value">{{ queue.counts.needsReview }}</span>
+        <span class="stat__label">À vérifier</span>
+      </div>
+      <div class="stat">
+        <span class="stat__value">{{ queue.counts.failed }}</span>
+        <span class="stat__label">Échecs</span>
+      </div>
+      <div class="stat stat--idle">
+        <span class="stat__value">{{ queue.counts.pending }}</span>
+        <span class="stat__label">En attente</span>
+      </div>
+    </div>
+
+    <div class="table-wrapper">
+      <table class="table">
+        <thead>
+          <tr>
+            <th class="col-number">#</th>
+            <th>Titre</th>
+            <th>Durée</th>
+            <th>Source</th>
+            <th>Qualité</th>
+            <th>Score</th>
+            <th>État</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of queue.rows; track row.id) {
+            <tr>
+              <td class="mono muted col-number">{{ row.number }}</td>
+              <td class="col-title">
+                <span class="track-title">{{ row.title }}</span>
+                <span class="track-artists">{{ row.artists }}</span>
+              </td>
+              <td class="mono">{{ row.duration }}</td>
+              <td class="muted">—</td>
+              <td class="mono muted">—</td>
+              <td class="mono muted">—</td>
+              <td><app-state-badge [state]="row.state" [detail]="row.stateReason" /></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+} @else if (!playlists.queueLoading()) {
+  <section class="page empty">
+    <h1 class="title">File d'attente</h1>
+    <p class="muted">Aucune playlist importée. <a class="link" routerLink="/import">Importer une playlist</a></p>
+  </section>
+}

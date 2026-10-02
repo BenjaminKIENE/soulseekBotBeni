@@ -1,0 +1,57 @@
+<section class="page">
+  <header class="intro">
+    <h1 class="title">Importer une playlist</h1>
+    <p class="lead">
+      Collez un lien Spotify. Chaque titre est recherché sur Soulseek, puis sur YouTube si aucun résultat fiable
+      n'est trouvé.
+    </p>
+  </header>
+
+  <form class="import" (submit)="analyse($event)">
+    <label class="field">
+      <span class="field__label">Lien de la playlist</span>
+      <div class="import__row">
+        <input
+          class="input import__input"
+          type="text"
+          autocomplete="off"
+          spellcheck="false"
+          placeholder="https://open.spotify.com/playlist/…"
+          [value]="link()"
+          (input)="onLinkInput($event)"
+        />
+        <button class="btn btn--primary import__submit" type="submit" [disabled]="!canSubmit()">
+          {{ busy() ? 'Analyse…' : 'Analyser' }}
+        </button>
+      </div>
+    </label>
+    <p class="hint">Seules vos propres playlists sont lisibles : copiez d'abord une playlist tierce dans les vôtres.</p>
+    @if (error()) {
+      <p class="alert alert--error" role="alert">{{ error() }}</p>
+    }
+  </form>
+
+  <section class="recent">
+    <h2 class="section-title">Playlists récentes</h2>
+
+    @if (playlists.recentError()) {
+      <p class="alert alert--error">{{ playlists.recentError() }}</p>
+    } @else if (playlists.recent().length === 0) {
+      <p class="empty">Aucune playlist importée pour l'instant.</p>
+    } @else {
+      <ul class="recent__list">
+        @for (playlist of playlists.recent(); track playlist.id) {
+          <li class="recent__item">
+            <div class="recent__name">
+              <span class="recent__title">{{ playlist.name }}</span>
+              <span class="recent__count mono">{{ playlist.trackCountLabel }}</span>
+            </div>
+            <app-progress-bar class="recent__progress" [percent]="playlist.percentDone" />
+            <span class="recent__status">{{ playlist.statusLabel }}</span>
+            <a class="btn" [routerLink]="['/queue', playlist.id]">Ouvrir</a>
+          </li>
+        }
+      </ul>
+    }
+  </section>
+</section>

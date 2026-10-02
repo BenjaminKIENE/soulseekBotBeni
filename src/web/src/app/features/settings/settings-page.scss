@@ -1,0 +1,63 @@
+@use 'tokens' as *;
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: $space-8;
+}
+
+.title {
+  font-size: $font-size-3xl;
+  font-weight: $font-weight-semibold;
+  line-height: $line-height-tight;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: $space-8;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: $space-6;
+  padding: $space-8;
+  background: $color-surface;
+  border: $border-width solid $color-border;
+  border-radius: $radius-md;
+}
+
+.account {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: $space-4;
+}
+
+.account__text {
+  display: flex;
+  flex-direction: column;
+  gap: $space-1;
+}
+
+.account__name {
+  font-size: $font-size-lg;
+  font-weight: $font-weight-semibold;
+}
+
+.account__state,
+.hint {
+  color: $color-text-muted;
+  font-size: $font-size-sm;
+}
+
+.row {
+  display: flex;
+  gap: $space-4;
+}
+
+.row__input {
+  flex: 1;
+  min-width: 0;
+}

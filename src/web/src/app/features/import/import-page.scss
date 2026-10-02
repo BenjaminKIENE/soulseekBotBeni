@@ -1,0 +1,106 @@
+@use 'tokens' as *;
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: $space-12;
+  max-width: $content-max-width;
+  padding-top: $space-8;
+}
+
+.intro {
+  display: flex;
+  flex-direction: column;
+  gap: $space-5;
+}
+
+.title {
+  font-size: $font-size-3xl;
+  font-weight: $font-weight-semibold;
+  line-height: $line-height-tight;
+}
+
+.lead {
+  max-width: $lead-max-width;
+  color: $color-text-muted;
+  font-size: $font-size-lg;
+}
+
+.import {
+  display: flex;
+  flex-direction: column;
+  gap: $space-3;
+}
+
+.import__row {
+  display: flex;
+  gap: $space-4;
+}
+
+.import__input {
+  flex: 1;
+}
+
+.import__submit {
+  min-width: $submit-min-width;
+}
+
+.hint {
+  color: $color-text-muted;
+  font-size: $font-size-sm;
+}
+
+.recent {
+  display: flex;
+  flex-direction: column;
+  gap: $space-5;
+}
+
+.empty {
+  color: $color-text-muted;
+}
+
+.recent__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: $color-surface;
+  border: $border-width solid $color-border;
+  border-radius: $radius-md;
+}
+
+.recent__item {
+  display: grid;
+  grid-template-columns: $recent-columns;
+  align-items: center;
+  gap: $space-6;
+  padding: $space-4 $space-5 $space-4 $space-8;
+
+  & + & {
+    border-top: $border-width solid $color-border;
+  }
+}
+
+.recent__name {
+  display: flex;
+  flex-direction: column;
+  gap: $space-1;
+  min-width: 0;
+}
+
+.recent__title {
+  font-size: $font-size-lg;
+  font-weight: $font-weight-medium;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.recent__count {
+  color: $color-text-muted;
+  font-size: $font-size-sm;
+}
+
+.recent__status {
+  color: $color-text;
+}

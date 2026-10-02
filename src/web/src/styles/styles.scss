@@ -1,0 +1,135 @@
+// Styles globaux uniquement : base, typographie, contrôles de formulaire et boutons.
+// Les polices IBM Plex (paquets @fontsource) sont déclarées dans angular.json.
+@use 'tokens' as *;
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: $color-bg;
+  color: $color-text;
+  font-family: $font-sans;
+  font-size: $font-size-md;
+  line-height: $line-height-base;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.mono {
+  font-family: $font-mono;
+}
+
+.section-title {
+  color: $color-text-muted;
+  font-size: $font-size-sm;
+  font-weight: $font-weight-medium;
+  letter-spacing: $letter-spacing-caps;
+  text-transform: uppercase;
+}
+
+// Contrôles de formulaire
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: $space-2;
+}
+
+.field__label {
+  font-size: $font-size-sm;
+  font-weight: $font-weight-medium;
+}
+
+.input {
+  height: $control-height;
+  padding: 0 $space-4;
+  background: $color-input;
+  border: $border-width solid $color-border;
+  border-radius: $radius-md;
+  color: $color-text;
+  font-family: $font-mono;
+  font-size: $font-size-md;
+
+  &::placeholder {
+    color: $color-text-faint;
+  }
+
+  &:focus {
+    outline: none;
+    border-color: $color-accent;
+  }
+}
+
+// Boutons
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: $control-height;
+  padding: 0 $space-6;
+  background: transparent;
+  border: $border-width solid $color-border-strong;
+  border-radius: $radius-md;
+  color: $color-text;
+  font-family: $font-sans;
+  font-size: $font-size-md;
+  font-weight: $font-weight-medium;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: $color-surface-hover;
+  }
+
+  &:disabled {
+    opacity: $opacity-disabled;
+    cursor: default;
+  }
+
+  &--primary {
+    background: $color-accent;
+    border-color: $color-accent;
+    color: $color-on-accent;
+    font-weight: $font-weight-semibold;
+
+    &:hover:not(:disabled) {
+      background: $color-accent-hover;
+    }
+  }
+}
+
+// Messages
+.alert {
+  padding: $space-4 $space-5;
+  border-radius: $radius-md;
+  font-size: $font-size-sm;
+
+  &--error {
+    background: $color-danger-bg;
+    color: $color-danger;
+  }
+
+  &--info {
+    background: $color-info-bg;
+    color: $color-info;
+  }
+}

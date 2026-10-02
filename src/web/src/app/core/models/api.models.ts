@@ -1,0 +1,79 @@
+// Contrats de l'API (miroir des DTO de PlaylistFetcher.Api).
+
+export type TrackState =
+  | 'Pending'
+  | 'Searching'
+  | 'Matched'
+  | 'Downloading'
+  | 'Tagging'
+  | 'Done'
+  | 'Failed'
+  | 'NeedsReview';
+
+export interface StateCounts {
+  done: number;
+  inProgress: number;
+  needsReview: number;
+  failed: number;
+  pending: number;
+}
+
+export interface PlaylistSummary {
+  id: string;
+  name: string;
+  importedAt: string;
+  trackCount: number;
+  counts: StateCounts;
+}
+
+export interface TrackDto {
+  id: string;
+  position: number;
+  title: string;
+  artists: string[];
+  album: string;
+  durationSeconds: number;
+  isrc: string | null;
+  state: TrackState;
+  stateReason: string | null;
+}
+
+export interface PlaylistDetail {
+  id: string;
+  name: string;
+  owner: string | null;
+  sourceUrl: string;
+  importedAt: string;
+  counts: StateCounts;
+  tracks: TrackDto[];
+}
+
+export interface ImportPlaylistResponse {
+  playlist: PlaylistDetail;
+  alreadyImported: boolean;
+}
+
+export interface AppSettings {
+  spotifyClientId: string | null;
+  soulseekUsername: string | null;
+  destinationFolder: string | null;
+  namingPattern: string;
+  maxConcurrentDownloads: number;
+  qualityOrder: string[];
+  matchThreshold: number;
+  durationToleranceSeconds: number;
+  youtubeFallback: boolean;
+}
+
+export interface SettingsResponse {
+  settings: AppSettings;
+  hasSoulseekPassword: boolean;
+  spotifyConnected: boolean;
+}
+
+export interface SpotifyStatus {
+  clientIdConfigured: boolean;
+  connected: boolean;
+  displayName: string | null;
+  redirectUri: string;
+}

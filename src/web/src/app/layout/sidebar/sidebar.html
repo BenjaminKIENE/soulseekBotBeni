@@ -1,0 +1,24 @@
+<aside class="sidebar">
+  <a class="brand mono" routerLink="/import">PlaylistFetcher</a>
+
+  <nav class="nav">
+    <a class="nav__item" routerLink="/import" routerLinkActive="nav__item--active">Importer</a>
+    <a class="nav__item" routerLink="/queue" routerLinkActive="nav__item--active">File d'attente</a>
+    <a class="nav__item" routerLink="/settings" routerLinkActive="nav__item--active">Réglages</a>
+  </nav>
+
+  <dl class="services mono">
+    <div class="services__row">
+      <dt>Spotify</dt>
+      <dd>{{ spotify.connectionLabel() }}</dd>
+    </div>
+    <div class="services__row">
+      <dt>Soulseek</dt>
+      <dd class="services__pending">—</dd>
+    </div>
+    <div class="services__row">
+      <dt>yt-dlp</dt>
+      <dd class="services__pending">—</dd>
+    </div>
+  </dl>
+</aside>

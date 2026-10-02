@@ -1,0 +1,4 @@
+<span [class]="'badge badge--' + presentation().tone">
+  <span class="dot" aria-hidden="true"></span>
+  {{ presentation().label }}@if (detail()) {<span> · {{ detail() }}</span>}
+</span>

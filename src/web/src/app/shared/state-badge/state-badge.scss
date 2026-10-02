@@ -1,0 +1,40 @@
+@use 'tokens' as *;
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: $space-2;
+  white-space: nowrap;
+
+  &--done {
+    color: $color-text;
+  }
+
+  &--active {
+    color: $color-accent;
+  }
+
+  &--review {
+    color: $color-info;
+  }
+
+  &--failed {
+    color: $color-danger;
+  }
+
+  &--idle {
+    color: $color-text-muted;
+
+    .dot {
+      background: $color-neutral;
+    }
+  }
+}
+
+.dot {
+  width: $dot-size;
+  height: $dot-size;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+}

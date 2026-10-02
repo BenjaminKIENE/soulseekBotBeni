@@ -18,9 +18,17 @@ app.Services.MigrateDatabase();
 
 app.UseExceptionHandler();
 
+// Front Angular compilé dans wwwroot (cd src/web && npm run build). En développement : ng serve + proxy.
+app.UseDefaultFiles();
+app.UseStaticFiles();
+
 app.MapGet("/api/health", () => Results.Ok(new { status = "ok" }));
 app.MapSettingsEndpoints();
 app.MapSpotifyEndpoints();
 app.MapPlaylistEndpoints();
+
+// Routes du front (/import, /queue/…) : renvoyer index.html, sauf pour l'API.
+app.MapFallback("/api/{**path}", () => Results.NotFound());
+app.MapFallbackToFile("index.html");
 
 app.Run();

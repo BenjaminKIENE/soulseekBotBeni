@@ -1,0 +1,67 @@
+<section class="page">
+  <h1 class="title">Réglages</h1>
+
+  @if (spotifyResult() === 'connected') {
+    <p class="alert alert--info">Compte Spotify connecté.</p>
+  } @else if (spotifyResult() === 'error') {
+    <p class="alert alert--error">Connexion Spotify impossible : {{ message() }}</p>
+  }
+  @if (settings.error()) {
+    <p class="alert alert--error">{{ settings.error() }}</p>
+  }
+
+  <div class="grid">
+    <section class="card">
+      <h2 class="section-title">Spotify</h2>
+
+      @if (spotify.status(); as status) {
+        <div class="account">
+          <div class="account__text">
+            @if (status.connected) {
+              <span class="account__name">{{ status.displayName }}</span>
+              <span class="account__state">Connecté</span>
+            } @else {
+              <span class="account__name">Non connecté</span>
+              <span class="account__state">
+                {{ status.clientIdConfigured ? 'Autorisez l’accès à vos playlists.' : 'Renseignez d’abord le Client ID.' }}
+              </span>
+            }
+          </div>
+          @if (status.connected) {
+            <button class="btn" type="button" (click)="spotify.disconnect()">Déconnecter</button>
+          } @else {
+            <button class="btn btn--primary" type="button" [disabled]="!status.clientIdConfigured" (click)="spotify.connect()">
+              Connecter
+            </button>
+          }
+        </div>
+      }
+
+      <form class="field" (submit)="saveClientId($event)">
+        <label class="field__label" for="client-id">Client ID</label>
+        <div class="row">
+          <input
+            id="client-id"
+            class="input row__input"
+            type="text"
+            autocomplete="off"
+            spellcheck="false"
+            [value]="clientId()"
+            (input)="onClientIdInput($event)"
+          />
+          <button class="btn" type="submit" [disabled]="saving() || !clientIdChanged()">Enregistrer</button>
+        </div>
+        @if (saveError()) {
+          <p class="alert alert--error">{{ saveError() }}</p>
+        } @else if (saved()) {
+          <p class="hint">Enregistré.</p>
+        }
+        @if (spotify.status(); as status) {
+          <p class="hint">
+            Redirect URI à déclarer dans le dashboard Spotify : <span class="mono">{{ status.redirectUri }}</span>
+          </p>
+        }
+      </form>
+    </section>
+  </div>
+</section>

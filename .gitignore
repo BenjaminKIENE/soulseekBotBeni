@@ -22,3 +22,6 @@ settings.json
 *.db
 *.db-shm
 *.db-wal
+
+# Build Angular servi par l API
+src/PlaylistFetcher.Api/wwwroot/
