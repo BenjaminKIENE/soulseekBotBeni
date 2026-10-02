@@ -42,7 +42,7 @@ public sealed class PkceAuth(HttpClient http, string clientId, int port)
 
         Console.WriteLine("Ouverture du navigateur pour l'autorisation Spotify…");
         Console.WriteLine($"Si rien ne s'ouvre : {url}");
-        Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+        OpenBrowser(url);
 
         var callback = await WaitForCallbackAsync(listener, state, ct);
 
@@ -129,6 +129,23 @@ public sealed class PkceAuth(HttpClient http, string clientId, int port)
             if (accepted)
                 return query;
         }
+    }
+
+    /// <summary>Ouvre Google Chrome s'il est installé, sinon le navigateur par défaut.</summary>
+    private static void OpenBrowser(string url)
+    {
+        string[] chromePaths =
+        [
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), @"Google\Chrome\Application\chrome.exe"),
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), @"Google\Chrome\Application\chrome.exe"),
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Google\Chrome\Application\chrome.exe"),
+        ];
+        var chrome = chromePaths.FirstOrDefault(File.Exists);
+
+        if (chrome is not null)
+            Process.Start(new ProcessStartInfo(chrome) { ArgumentList = { url } });
+        else
+            Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
     }
 
     private static string RandomString(int length)
