@@ -121,6 +121,12 @@ Ne jamais entamer une phase avant validation de la précédente.
 - Secrets (mot de passe Soulseek, tokens OAuth Spotify) : jamais en clair dans `settings.json`. Les chiffrer avant écriture (proposer la solution adaptée à l'OS cible avant d'implémenter) et ne jamais les renvoyer au front : l'API indique seulement s'ils sont renseignés.
 - Aucun secret ni token dans le dépôt.
 
+## Contraintes de l'environnement (constatées)
+
+- Norton Antivirus inspecte le HTTPS avec sa propre autorité racine : yt-dlp doit utiliser le magasin Windows (`--compat-options no-certifi`), ne pas désactiver la vérification des certificats.
+- Norton (Data Protector) interdit à l'application de modifier ou supprimer un fichier existant du dossier Musique créé par un autre programme, mais pas d'y déposer un nouveau fichier : téléchargement et tags se font dans `%LOCALAPPDATA%\PlaylistFetcher\staging`, puis le fichier terminé est déplacé.
+- Soulseek : port d'écoute 50300, aucun partage.
+
 ## Commandes
 
 ```

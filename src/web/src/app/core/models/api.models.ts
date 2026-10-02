@@ -100,6 +100,43 @@ export interface ToolStatus {
   version: string | null;
 }
 
+export interface ReviewCandidateDto {
+  index: number;
+  source: string;
+  title: string;
+  context: string | null;
+  fileName: string;
+  durationSeconds: number | null;
+  qualityLabel: string;
+  peerUsername: string | null;
+  hasFreeSlot: boolean | null;
+  queueLength: number | null;
+  uploadSpeed: number | null;
+  score: number;
+  notes: string[];
+  previewUrl: string | null;
+}
+
+export interface ReviewItemDto {
+  trackId: string;
+  playlistId: string;
+  playlistName: string;
+  title: string;
+  artists: string[];
+  album: string;
+  durationSeconds: number;
+  isrc: string | null;
+  stateReason: string | null;
+  threshold: number;
+  candidates: ReviewCandidateDto[];
+}
+
+export interface RetagResult {
+  updated: number;
+  retagged: number;
+  errors: string[];
+}
+
 export type SoulseekConnectionState =
   | 'NotConfigured'
   | 'Connecting'

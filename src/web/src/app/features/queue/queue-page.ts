@@ -19,6 +19,8 @@ export class QueuePage {
 
   protected readonly busy = signal(false);
   protected readonly actionError = signal<string | null>(null);
+  protected readonly retagSummary = signal<string | null>(null);
+  protected readonly retagErrors = signal<string[]>([]);
 
   constructor() {
     effect(() => {
@@ -32,6 +34,24 @@ export class QueuePage {
 
   protected retry(): Promise<void> {
     return this.run(() => this.playlists.retry());
+  }
+
+  protected openFolder(): Promise<void> {
+    return this.run(() => this.playlists.openFolder());
+  }
+
+  protected async retag(): Promise<void> {
+    this.busy.set(true);
+    this.retagSummary.set(null);
+    const outcome = await this.playlists.retag();
+    this.busy.set(false);
+    if (outcome.ok) {
+      this.actionError.set(null);
+      this.retagSummary.set(outcome.summary);
+      this.retagErrors.set(outcome.errors);
+    } else {
+      this.actionError.set(outcome.message);
+    }
   }
 
   private async run(action: () => Promise<ActionOutcome>): Promise<void> {

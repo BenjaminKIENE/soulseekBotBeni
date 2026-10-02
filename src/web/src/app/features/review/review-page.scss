@@ -1,0 +1,157 @@
+@use 'tokens' as *;
+
+.layout {
+  display: grid;
+  grid-template-columns: $review-list-width 1fr;
+  gap: $space-10;
+  align-items: start;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: $space-2;
+  padding-right: $space-8;
+  border-right: $border-width solid $color-border;
+}
+
+.title {
+  margin-bottom: $space-6;
+  padding: 0 $space-3;
+  font-size: $font-size-2xl;
+  font-weight: $font-weight-semibold;
+}
+
+.list__item {
+  display: flex;
+  flex-direction: column;
+  gap: $space-1;
+  padding: $space-3 $space-4;
+  border: $border-width solid transparent;
+  border-radius: $radius-md;
+
+  &:hover {
+    background: $color-surface;
+  }
+
+  &--active {
+    background: $color-surface;
+    border-color: $color-accent;
+  }
+}
+
+.list__title {
+  font-size: $font-size-lg;
+  font-weight: $font-weight-medium;
+}
+
+.list__artists,
+.muted {
+  color: $color-text-muted;
+}
+
+.detail {
+  display: flex;
+  flex-direction: column;
+  gap: $space-5;
+  min-width: 0;
+}
+
+.reference {
+  display: flex;
+  flex-direction: column;
+  gap: $space-3;
+  padding: $space-8;
+  background: $color-surface;
+  border: $border-width solid $color-border;
+  border-radius: $radius-md;
+}
+
+.reference__title {
+  font-size: $font-size-2xl;
+  font-weight: $font-weight-semibold;
+}
+
+.reference__artists {
+  margin-left: $space-2;
+  color: $color-text-muted;
+  font-size: $font-size-lg;
+  font-weight: $font-weight-regular;
+}
+
+.reference__meta {
+  color: $color-text-muted;
+}
+
+.summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: $space-4;
+  margin-top: $space-4;
+}
+
+.summary__message {
+  color: $color-info;
+  font-size: $font-size-lg;
+}
+
+.candidate {
+  display: grid;
+  grid-template-columns: $review-score-width 1fr auto;
+  align-items: center;
+  gap: $space-6;
+  padding: $space-6 $space-8;
+  background: $color-surface;
+  border: $border-width solid $color-border;
+  border-radius: $radius-md;
+}
+
+.candidate__score {
+  display: flex;
+  flex-direction: column;
+}
+
+.candidate__value {
+  font-size: $font-size-2xl;
+  font-weight: $font-weight-medium;
+}
+
+.candidate__body {
+  display: flex;
+  flex-direction: column;
+  gap: $space-2;
+  min-width: 0;
+}
+
+.candidate__file {
+  overflow-wrap: anywhere;
+}
+
+.candidate__details {
+  color: $color-text-muted;
+}
+
+.candidate__notes {
+  color: $color-accent;
+}
+
+.candidate__actions {
+  display: flex;
+  gap: $space-4;
+}
+
+.search {
+  display: flex;
+  gap: $space-4;
+}
+
+.search__input {
+  flex: 1;
+}
+
+.footer {
+  display: flex;
+  gap: $space-4;
+  margin-top: $space-6;
+}

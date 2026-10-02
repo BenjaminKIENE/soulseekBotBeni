@@ -45,6 +45,25 @@
   }
 }
 
+.nav__item--badged {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.badge {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-width: $badge-size;
+  height: $badge-size;
+  padding: 0 $space-2;
+  background: $color-info-bg;
+  border-radius: $radius-pill;
+  color: $color-info;
+  font-size: $font-size-sm;
+}
+
 .services {
   display: flex;
   flex-direction: column;

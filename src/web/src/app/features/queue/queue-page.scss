@@ -15,7 +15,14 @@
 
 .header__actions {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: $space-4;
+}
+
+.retag-errors {
+  margin: $space-2 0 0;
+  padding-left: $space-5;
 }
 
 .header__text {

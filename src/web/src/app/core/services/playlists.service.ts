@@ -3,7 +3,7 @@ import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core'
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { debounceTime, firstValueFrom, merge } from 'rxjs';
 import { problemMessage } from '../http/problem';
-import { ImportPlaylistResponse, PlaylistDetail, PlaylistSummary, TrackChangedMessage } from '../models/api.models';
+import { ImportPlaylistResponse, PlaylistDetail, PlaylistSummary, RetagResult, TrackChangedMessage } from '../models/api.models';
 import { PlaylistCard, QueueView, TrackProgress, toPlaylistCard, toQueueView } from '../models/view.models';
 import { QueueHubService } from '../realtime/queue-hub.service';
 
@@ -103,6 +103,30 @@ export class PlaylistsService {
 
   retry(): Promise<ActionOutcome> {
     return this.queueAction('retry');
+  }
+
+  async openFolder(): Promise<ActionOutcome> {
+    const id = this.detail()?.id;
+    if (!id) return { ok: false, message: 'Aucune playlist affichée.' };
+    try {
+      await firstValueFrom(this.http.post(`/api/playlists/${id}/open-folder`, null));
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, message: problemMessage(error) };
+    }
+  }
+
+  /** Relit les métadonnées sur Spotify et réécrit les tags des fichiers déjà téléchargés. */
+  async retag(): Promise<{ ok: true; summary: string; errors: string[] } | { ok: false; message: string }> {
+    const id = this.detail()?.id;
+    if (!id) return { ok: false, message: 'Aucune playlist affichée.' };
+    try {
+      const result = await firstValueFrom(this.http.post<RetagResult>(`/api/playlists/${id}/retag`, null));
+      const files = `${result.retagged} fichier${result.retagged > 1 ? 's' : ''}`;
+      return { ok: true, summary: `Tags mis à jour : ${files}.`, errors: result.errors };
+    } catch (error) {
+      return { ok: false, message: problemMessage(error) };
+    }
   }
 
   private async queueAction(action: 'pause' | 'resume' | 'retry'): Promise<ActionOutcome> {

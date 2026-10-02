@@ -4,6 +4,12 @@
   <nav class="nav">
     <a class="nav__item" routerLink="/import" routerLinkActive="nav__item--active">Importer</a>
     <a class="nav__item" routerLink="/queue" routerLinkActive="nav__item--active">File d'attente</a>
+    <a class="nav__item nav__item--badged" routerLink="/review" routerLinkActive="nav__item--active">
+      À vérifier
+      @if (review.count() > 0) {
+        <span class="badge mono">{{ review.count() }}</span>
+      }
+    </a>
     <a class="nav__item" routerLink="/settings" routerLinkActive="nav__item--active">Réglages</a>
   </nav>
 

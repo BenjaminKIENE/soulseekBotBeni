@@ -1,0 +1,83 @@
+<div class="layout">
+  <aside class="list">
+    <h1 class="title">À vérifier</h1>
+    @if (review.error()) {
+      <p class="alert alert--error">{{ review.error() }}</p>
+    }
+    @for (entry of review.list(); track entry.trackId) {
+      <a
+        class="list__item"
+        [class.list__item--active]="entry.trackId === detail()?.trackId"
+        [routerLink]="['/review', entry.trackId]"
+      >
+        <span class="list__title">{{ entry.title }}</span>
+        <span class="list__artists">{{ entry.artists }}</span>
+      </a>
+    } @empty {
+      @if (review.loaded()) {
+        <p class="muted">Rien à vérifier.</p>
+      }
+    }
+  </aside>
+
+  @if (detail(); as d) {
+    <section class="detail">
+      <div class="reference">
+        <span class="section-title">Référence Spotify · {{ d.playlistName }}</span>
+        <h2 class="reference__title">
+          {{ d.title }} <span class="reference__artists">{{ d.artists }}</span>
+        </h2>
+        <p class="reference__meta mono">{{ d.reference }}</p>
+      </div>
+
+      <div class="summary">
+        <span class="summary__message">{{ d.message }}</span>
+        <span class="muted mono">{{ d.candidateCount }}</span>
+      </div>
+
+      @if (actionError()) {
+        <p class="alert alert--error">{{ actionError() }}</p>
+      }
+
+      @for (c of d.candidates; track c.index) {
+        <article class="candidate">
+          <div class="candidate__score">
+            <span class="candidate__value mono">{{ c.score }}</span>
+            <span class="muted">score</span>
+          </div>
+          <div class="candidate__body">
+            <span class="candidate__file mono">{{ c.fileName }}</span>
+            <span class="candidate__details">{{ c.details }}</span>
+            @if (c.notes) {
+              <span class="candidate__notes">{{ c.notes }}</span>
+            }
+          </div>
+          <div class="candidate__actions">
+            @if (c.previewUrl) {
+              <a class="btn" [href]="c.previewUrl" target="_blank" rel="noopener">Écouter</a>
+            }
+            <button class="btn btn--primary" type="button" [disabled]="busy()" (click)="choose(d.trackId, c.index)">
+              Choisir
+            </button>
+          </div>
+        </article>
+      } @empty {
+        <p class="muted">Aucun candidat : lancez une recherche manuelle.</p>
+      }
+
+      @if (searchOpen()) {
+        <form class="search" (submit)="search($event, d.trackId)">
+          <input class="input search__input" type="text" spellcheck="false" [value]="query()" (input)="onQueryInput($event)" />
+          <button class="btn btn--primary" type="submit" [disabled]="busy()">
+            {{ busy() ? 'Recherche…' : 'Rechercher' }}
+          </button>
+        </form>
+      }
+
+      <div class="footer">
+        <button class="btn" type="button" [disabled]="busy()" (click)="searchOpen.set(!searchOpen())">Recherche manuelle</button>
+        <button class="btn" type="button" [disabled]="busy()" (click)="ignore(d.trackId)">Ignorer ce titre</button>
+      </div>
+    </section>
+  }
+</div>

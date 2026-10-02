@@ -8,6 +8,8 @@
         <p class="subtitle mono">{{ queue.subtitle }}@if (queue.isPaused) { · en pause}</p>
       </div>
       <div class="header__actions">
+        <button class="btn" type="button" [disabled]="busy()" (click)="retag()">Mettre à jour les tags</button>
+        <button class="btn" type="button" [disabled]="busy()" (click)="openFolder()">Ouvrir le dossier</button>
         @if (queue.canRetry) {
           <button class="btn" type="button" [disabled]="busy()" (click)="retry()">Relancer les titres non trouvés</button>
         }
@@ -19,6 +21,18 @@
 
     @if (actionError()) {
       <p class="alert alert--error">{{ actionError() }}</p>
+    }
+    @if (retagSummary()) {
+      <div class="alert" [class.alert--info]="retagErrors().length === 0" [class.alert--error]="retagErrors().length > 0">
+        <p>{{ retagSummary() }}</p>
+        @if (retagErrors().length > 0) {
+          <ul class="retag-errors">
+            @for (error of retagErrors(); track error) {
+              <li>{{ error }}</li>
+            }
+          </ul>
+        }
+      </div>
     }
 
     <app-progress-bar [percent]="queue.percentDone" />
