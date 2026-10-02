@@ -85,7 +85,7 @@ Le matcher est du code pur, sans I/O : il doit être couvert par des tests unita
 - Lecture d'une playlist : `GET /playlists/{id}/items` (l'ancien `/tracks` n'existe plus, les champs `tracks` sont renommés `items`).
 - Pas d'endpoints batch : ne pas en utiliser.
 - Refresh token à durée limitée : gérer proprement la ré-authentification.
-- **Inconnue levée (phase 1, testé le 2026-10-02 avec `spikes/SpotifySpike`, app en mode développement)** : seules les playlists dont l'utilisateur est **propriétaire ou collaborateur** sont lisibles.
+- **Inconnue levée (phase 1, testé le 2026-10-02 avec un spike console depuis supprimé, cf. historique git, app en mode développement)** : seules les playlists dont l'utilisateur est **propriétaire ou collaborateur** sont lisibles.
   - Playlist à soi (publique) : `GET /playlists/{id}` contient `items`, `GET /playlists/{id}/items` → 200 avec les titres (ISRC présent).
   - Playlist publique d'un autre utilisateur : `GET /playlists/{id}` → 200, métadonnées seules (nom, owner, sans champ `items`) ; `GET /playlists/{id}/items` → **403 Forbidden**.
   - Playlist générée par Spotify (ID en `37i9dQZF1…`, Daily Mix, « This Is »…) : `GET /playlists/{id}` → **404 Resource not found**.
