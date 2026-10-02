@@ -8,5 +8,8 @@ public sealed class Playlist
     public required string Name { get; set; }
     public string? Owner { get; set; }
     public DateTimeOffset ImportedAt { get; init; }
+
+    /// <summary>En pause : la file ne démarre plus de nouveaux titres de cette playlist.</summary>
+    public bool IsPaused { get; set; }
     public List<PlaylistTrack> Tracks { get; init; } = [];
 }

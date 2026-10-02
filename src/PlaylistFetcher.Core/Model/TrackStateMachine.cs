@@ -3,7 +3,7 @@ namespace PlaylistFetcher.Core.Model;
 /// <summary>
 /// Transitions autorisées d'un titre.
 /// Chemin nominal : Pending → Searching → Matched → Downloading → Tagging → Done.
-/// Les états « en cours » (Searching, Downloading, Tagging) peuvent revenir à Pending
+/// Les états « en cours » (Searching, Matched, Downloading, Tagging) peuvent revenir à Pending
 /// pour la reprise après un arrêt de l'application.
 /// </summary>
 public static class TrackStateMachine
@@ -12,7 +12,7 @@ public static class TrackStateMachine
     {
         [TrackState.Pending] = [TrackState.Searching],
         [TrackState.Searching] = [TrackState.Matched, TrackState.NeedsReview, TrackState.Failed, TrackState.Pending],
-        [TrackState.Matched] = [TrackState.Downloading],
+        [TrackState.Matched] = [TrackState.Downloading, TrackState.Pending],
         // Échec d'une source : nouvelle recherche (repli Soulseek → YouTube) ou échec définitif.
         [TrackState.Downloading] = [TrackState.Tagging, TrackState.Searching, TrackState.Failed, TrackState.Pending],
         [TrackState.Tagging] = [TrackState.Done, TrackState.Failed, TrackState.Pending],

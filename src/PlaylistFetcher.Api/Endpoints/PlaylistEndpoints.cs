@@ -1,5 +1,6 @@
 using PlaylistFetcher.Core;
 using PlaylistFetcher.Core.Model;
+using PlaylistFetcher.Core.Pipeline;
 
 namespace PlaylistFetcher.Api.Endpoints;
 
@@ -19,7 +20,15 @@ public sealed record TrackDto(
     int DurationSeconds,
     string? Isrc,
     TrackState State,
-    string? StateReason);
+    string? StateReason,
+    string? Source,
+    string? Quality,
+    double? Score)
+{
+    public static TrackDto From(PlaylistTrack t) => new(
+        t.Id, t.Position, t.Title, t.Artists, t.Album, (int)Math.Round(t.Duration.TotalSeconds),
+        t.Isrc, t.State, t.StateReason, t.MatchSource, t.MatchQuality, t.MatchScore);
+}
 
 public sealed record PlaylistDetailDto(
     Guid Id,
@@ -27,6 +36,7 @@ public sealed record PlaylistDetailDto(
     string? Owner,
     string SourceUrl,
     DateTimeOffset ImportedAt,
+    bool IsPaused,
     StateCounts Counts,
     IReadOnlyList<TrackDto> Tracks);
 
@@ -48,14 +58,52 @@ public static class PlaylistEndpoints
                 ? Results.Ok(ToDetail(playlist))
                 : Results.NotFound());
 
-        group.MapPost("/", async (ImportPlaylistRequest request, PlaylistImporter importer, CancellationToken ct) =>
+        group.MapPost("/", async (ImportPlaylistRequest request, PlaylistImporter importer, IDownloadQueue queue, CancellationToken ct) =>
         {
             var result = await importer.ImportAsync(request.Link, ct);
+            queue.Wake();
             var body = new ImportPlaylistResponse(ToDetail(result.Playlist), result.AlreadyImported);
             return result.AlreadyImported
                 ? Results.Ok(body)
                 : Results.Created($"/api/playlists/{result.Playlist.Id}", body);
         });
+
+        group.MapPost("/{id:guid}/pause", (Guid id, IPlaylistRepository repository, IDownloadQueue queue, ITrackEvents events, CancellationToken ct) =>
+            SetPausedAsync(id, true, repository, queue, events, ct));
+
+        group.MapPost("/{id:guid}/resume", (Guid id, IPlaylistRepository repository, IDownloadQueue queue, ITrackEvents events, CancellationToken ct) =>
+            SetPausedAsync(id, false, repository, queue, events, ct));
+
+        // Remet en attente les titres en échec (nouvelle recherche complète).
+        group.MapPost("/{id:guid}/retry-failed", async (Guid id, IPlaylistRepository repository, IDownloadQueue queue,
+            ITrackEvents events, TimeProvider time, CancellationToken ct) =>
+        {
+            if (await repository.GetAsync(id, ct) is not { } playlist)
+                return Results.NotFound();
+
+            foreach (var track in playlist.Tracks.Where(t => t.State == TrackState.Failed))
+            {
+                track.ClearMatch();
+                track.TransitionTo(TrackState.Pending, time.GetUtcNow());
+            }
+            await repository.SaveChangesAsync(ct);
+            await events.PlaylistChangedAsync(id, ct);
+            queue.Wake();
+            return Results.Ok(ToDetail(playlist));
+        });
+    }
+
+    private static async Task<IResult> SetPausedAsync(Guid id, bool paused, IPlaylistRepository repository,
+        IDownloadQueue queue, ITrackEvents events, CancellationToken ct)
+    {
+        if (await repository.GetAsync(id, ct) is not { } playlist)
+            return Results.NotFound();
+
+        playlist.IsPaused = paused;
+        await repository.SaveChangesAsync(ct);
+        await events.PlaylistChangedAsync(id, ct);
+        queue.Wake();
+        return Results.Ok(ToDetail(playlist));
     }
 
     private static PlaylistDetailDto ToDetail(Playlist p) => new(
@@ -64,10 +112,9 @@ public static class PlaylistEndpoints
         p.Owner,
         p.SourceUrl,
         p.ImportedAt,
+        p.IsPaused,
         Count(p.Tracks.GroupBy(t => t.State).ToDictionary(g => g.Key, g => g.Count())),
-        p.Tracks.OrderBy(t => t.Position).Select(t => new TrackDto(
-            t.Id, t.Position, t.Title, t.Artists, t.Album, (int)Math.Round(t.Duration.TotalSeconds),
-            t.Isrc, t.State, t.StateReason)).ToList());
+        p.Tracks.OrderBy(t => t.Position).Select(TrackDto.From).ToList());
 
     private static StateCounts Count(IReadOnlyDictionary<TrackState, int> byState)
     {

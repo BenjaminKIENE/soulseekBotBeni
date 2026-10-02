@@ -88,5 +88,13 @@ public class PlaylistImporterTests
             Task.FromResult(Playlists.FirstOrDefault(p => p.SourceId == sourceId));
 
         public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
+
+        public Task<int> ResetInterruptedAsync(DateTimeOffset now, CancellationToken ct) => throw new NotSupportedException();
+
+        public Task<IReadOnlyList<Guid>> NextPendingTrackIdsAsync(int count, IReadOnlyCollection<Guid> exclude, CancellationToken ct) =>
+            throw new NotSupportedException();
+
+        public Task<(PlaylistTrack Track, string PlaylistName)?> GetTrackAsync(Guid trackId, CancellationToken ct) =>
+            throw new NotSupportedException();
     }
 }

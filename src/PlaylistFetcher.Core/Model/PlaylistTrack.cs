@@ -1,3 +1,5 @@
+using PlaylistFetcher.Core.Matching;
+
 namespace PlaylistFetcher.Core.Model;
 
 /// <summary>Un titre au sein d'une playlist, avec son état de traitement.</summary>
@@ -18,6 +20,16 @@ public sealed class PlaylistTrack
     public DateTimeOffset StateChangedAt { get; private set; }
     public string? StateReason { get; private set; }
 
+    // Candidat retenu (ou meilleur candidat, pour un titre à vérifier).
+    public string? MatchSource { get; private set; }
+    public string? MatchId { get; private set; }
+    public string? MatchTitle { get; private set; }
+    public string? MatchQuality { get; private set; }
+    public double? MatchScore { get; private set; }
+
+    /// <summary>Fichier téléchargé.</summary>
+    public string? FilePath { get; private set; }
+
     public static PlaylistTrack FromTrack(Track track, Guid playlistId, int position, DateTimeOffset now) => new()
     {
         PlaylistId = playlistId,
@@ -31,6 +43,8 @@ public sealed class PlaylistTrack
         StateChangedAt = now,
     };
 
+    public Track ToTrack() => new(Title, Artists, Album, Duration, Isrc, SourceId);
+
     /// <summary>Change l'état si la transition est autorisée, sinon lève <see cref="InvalidTrackTransitionException"/>.</summary>
     public void TransitionTo(TrackState next, DateTimeOffset now, string? reason = null)
     {
@@ -40,5 +54,26 @@ public sealed class PlaylistTrack
         State = next;
         StateChangedAt = now;
         StateReason = reason;
+    }
+
+    public void SetMatch(MatchResult match)
+    {
+        MatchSource = match.Candidate.Source;
+        MatchId = match.Candidate.Id;
+        MatchTitle = match.Candidate.Title;
+        MatchQuality = match.Candidate.QualityLabel;
+        MatchScore = match.Score;
+    }
+
+    public void SetDownloaded(string filePath, string formatLabel)
+    {
+        FilePath = filePath;
+        MatchQuality = formatLabel;
+    }
+
+    public void ClearMatch()
+    {
+        MatchSource = MatchId = MatchTitle = MatchQuality = FilePath = null;
+        MatchScore = null;
     }
 }

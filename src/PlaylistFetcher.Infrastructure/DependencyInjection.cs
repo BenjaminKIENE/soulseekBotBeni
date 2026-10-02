@@ -2,7 +2,12 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using PlaylistFetcher.Core;
+using PlaylistFetcher.Core.Matching;
+using PlaylistFetcher.Core.Pipeline;
 using PlaylistFetcher.Core.Settings;
+using PlaylistFetcher.Infrastructure.Files;
+using PlaylistFetcher.Infrastructure.Queue;
+using PlaylistFetcher.Infrastructure.Youtube;
 using PlaylistFetcher.Infrastructure.Persistence;
 using PlaylistFetcher.Infrastructure.Processes;
 using PlaylistFetcher.Infrastructure.Settings;
@@ -36,6 +41,15 @@ public static class DependencyInjection
 
         services.AddSingleton<ProcessRunner>();
         services.AddSingleton<ToolsStatus>();
+
+        // Providers interrogés dans l'ordre d'enregistrement (Soulseek s'ajoutera avant YouTube en phase 4).
+        services.AddSingleton<ISourceProvider, YoutubeProvider>();
+        services.AddSingleton<IMatcher, Matcher>();
+        services.AddSingleton<IFileTargets, FileTargets>();
+        services.AddScoped<TrackPipeline>();
+        services.AddSingleton<DownloadQueue>();
+        services.AddSingleton<IDownloadQueue>(sp => sp.GetRequiredService<DownloadQueue>());
+        services.AddHostedService(sp => sp.GetRequiredService<DownloadQueue>());
 
         return services;
     }

@@ -1,3 +1,4 @@
+using PlaylistFetcher.Core.Pipeline;
 using PlaylistFetcher.Core.Settings;
 
 namespace PlaylistFetcher.Api.Endpoints;
@@ -17,7 +18,7 @@ public static class SettingsEndpoints
         group.MapGet("/", async (ISettingsStore store, CancellationToken ct) =>
             Results.Ok(await BuildResponseAsync(store, ct)));
 
-        group.MapPut("/", async (SettingsUpdateRequest request, ISettingsStore store, CancellationToken ct) =>
+        group.MapPut("/", async (SettingsUpdateRequest request, ISettingsStore store, IDownloadQueue queue, CancellationToken ct) =>
         {
             var settings = Normalize(request.Settings);
             var errors = settings.Validate();
@@ -25,6 +26,8 @@ public static class SettingsEndpoints
                 return Results.ValidationProblem(errors.ToDictionary(e => e.Key, e => new[] { e.Value }));
 
             await store.SaveAsync(settings, ct);
+            // Le nombre de téléchargements simultanés a pu augmenter.
+            queue.Wake();
 
             if (request.SoulseekPassword is not null)
                 await store.SetSecretAsync(

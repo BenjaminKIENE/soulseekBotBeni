@@ -22,6 +22,15 @@ public interface IPlaylistRepository
     /// <summary>Playlist déjà importée depuis la même source (ID Spotify…), avec ses titres, ou null.</summary>
     Task<Playlist?> FindBySourceIdAsync(string sourceId, CancellationToken ct);
 
+    /// <summary>Remet en Pending les titres interrompus en cours de traitement (reprise après arrêt).</summary>
+    Task<int> ResetInterruptedAsync(DateTimeOffset now, CancellationToken ct);
+
+    /// <summary>Prochains titres en attente des playlists non suspendues, par ordre d'import puis de position.</summary>
+    Task<IReadOnlyList<Guid>> NextPendingTrackIdsAsync(int count, IReadOnlyCollection<Guid> exclude, CancellationToken ct);
+
+    /// <summary>Titre (suivi pour modification) et nom de sa playlist.</summary>
+    Task<(PlaylistTrack Track, string PlaylistName)?> GetTrackAsync(Guid trackId, CancellationToken ct);
+
     /// <summary>Persiste les modifications des entités chargées (dont les transitions d'état).</summary>
     Task SaveChangesAsync(CancellationToken ct);
 }

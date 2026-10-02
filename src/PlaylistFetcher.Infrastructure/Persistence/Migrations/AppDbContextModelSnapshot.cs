@@ -26,6 +26,9 @@ namespace PlaylistFetcher.Infrastructure.Persistence.Migrations
                     b.Property<long>("ImportedAt")
                         .HasColumnType("INTEGER");
 
+                    b.Property<bool>("IsPaused")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("TEXT");
@@ -68,7 +71,25 @@ namespace PlaylistFetcher.Infrastructure.Persistence.Migrations
                     b.Property<TimeSpan>("Duration")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("FilePath")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Isrc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("MatchId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("MatchQuality")
+                        .HasColumnType("TEXT");
+
+                    b.Property<double?>("MatchScore")
+                        .HasColumnType("REAL");
+
+                    b.Property<string>("MatchSource")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("MatchTitle")
                         .HasColumnType("TEXT");
 
                     b.Property<Guid>("PlaylistId")

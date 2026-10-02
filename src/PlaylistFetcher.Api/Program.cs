@@ -1,7 +1,9 @@
 using System.Text.Json.Serialization;
 using PlaylistFetcher.Api.Endpoints;
 using PlaylistFetcher.Api.ErrorHandling;
+using PlaylistFetcher.Api.Realtime;
 using PlaylistFetcher.Core;
+using PlaylistFetcher.Core.Pipeline;
 using PlaylistFetcher.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -9,7 +11,10 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<DomainExceptionHandler>();
+builder.Services.AddSignalR()
+    .AddJsonProtocol(o => o.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddInfrastructure();
+builder.Services.AddSingleton<ITrackEvents, SignalRTrackEvents>();
 builder.Services.AddScoped<PlaylistImporter>();
 
 var app = builder.Build();
@@ -27,6 +32,7 @@ app.MapSettingsEndpoints();
 app.MapSpotifyEndpoints();
 app.MapPlaylistEndpoints();
 app.MapToolsEndpoints();
+app.MapHub<QueueHub>(QueueHub.Path);
 
 // Routes du front (/import, /queue/…) : renvoyer index.html, sauf pour l'API.
 app.MapFallback("/api/{**path}", () => Results.NotFound());
