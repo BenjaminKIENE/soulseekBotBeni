@@ -1,7 +1,10 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using PlaylistFetcher.Core;
+using PlaylistFetcher.Core.Settings;
 using PlaylistFetcher.Infrastructure.Persistence;
+using PlaylistFetcher.Infrastructure.Settings;
 
 namespace PlaylistFetcher.Infrastructure;
 
@@ -9,10 +12,20 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddInfrastructure(this IServiceCollection services)
     {
+        if (!OperatingSystem.IsWindows())
+            throw new PlatformNotSupportedException("Les secrets sont chiffrés avec DPAPI : Windows requis.");
+
         Directory.CreateDirectory(AppPaths.DataDirectory);
 
         services.AddDbContext<AppDbContext>(o => o.UseSqlite($"Data Source={AppPaths.Database}"));
         services.AddScoped<IPlaylistRepository, PlaylistRepository>();
+
+        services.AddSingleton<ISecretProtector, DpapiSecretProtector>();
+        services.AddSingleton<ISettingsStore>(sp => new JsonSettingsStore(
+            AppPaths.Settings,
+            sp.GetRequiredService<ISecretProtector>(),
+            sp.GetRequiredService<ILogger<JsonSettingsStore>>()));
+
         return services;
     }
 
