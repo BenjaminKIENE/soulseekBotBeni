@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>PlaylistFetcher</title>
+  <!-- Page affichée pendant le démarrage de l'API ; couleurs reprises de src/web/src/styles/_tokens.scss. -->
+  <style>
+    html, body { height: 100%; margin: 0; }
+    body {
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem;
+      background: #16181c; color: #9ba0a8; font-family: 'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif;
+    }
+    .brand { color: #f2b440; font-family: 'IBM Plex Mono', Consolas, monospace; font-size: 1.5rem; }
+    .error { max-width: 32rem; padding: 1rem 1.25rem; border-radius: 0.5rem; background: #3a2023; color: #ff7b7b; text-align: center; }
+    [hidden] { display: none; }
+  </style>
+</head>
+<body>
+  <span class="brand">PlaylistFetcher</span>
+  <span id="status">Démarrage…</span>
+  <p id="error" class="error" hidden></p>
+  <script>
+    function showError(message) {
+      document.getElementById('status').hidden = true;
+      const error = document.getElementById('error');
+      error.textContent = message;
+      error.hidden = false;
+    }
+  </script>
+</body>
+</html>

@@ -25,3 +25,6 @@ settings.json
 
 # Build Angular servi par l API
 src/PlaylistFetcher.Api/wwwroot/
+
+# Publication de l API pour le packaging
+artifacts/

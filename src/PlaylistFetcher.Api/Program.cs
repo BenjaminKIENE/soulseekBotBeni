@@ -8,6 +8,12 @@ using PlaylistFetcher.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Valeurs par défaut indépendantes d'appsettings.json : l'exécutable publié (sidecar Tauri) est livré seul.
+// Le port est imposé par la redirect URI Spotify (http://127.0.0.1:5543/callback).
+if (string.IsNullOrEmpty(builder.Configuration["urls"]))
+    builder.WebHost.UseUrls("http://127.0.0.1:5543");
+builder.Logging.AddFilter("Microsoft.AspNetCore", LogLevel.Warning);
+
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<DomainExceptionHandler>();
@@ -36,6 +42,7 @@ app.MapToolsEndpoints();
 app.MapSoulseekEndpoints();
 app.MapReviewEndpoints();
 app.MapPlaylistFileEndpoints();
+app.MapBrowserEndpoints();
 app.MapHub<QueueHub>(QueueHub.Path);
 
 // Routes du front (/import, /queue/…) : renvoyer index.html, sauf pour l'API.

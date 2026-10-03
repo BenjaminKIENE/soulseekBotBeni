@@ -63,6 +63,16 @@ export class ReviewService {
     return this.act(() => firstValueFrom(this.http.post(`/api/tracks/${trackId}/ignore`, null)), trackId);
   }
 
+  /** Écoute : l'API ouvre le lien dans Chrome (fonctionne aussi dans la fenêtre de l'application de bureau). */
+  async preview(url: string): Promise<ActionOutcome> {
+    try {
+      await firstValueFrom(this.http.post('/api/open-url', { url }));
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, message: problemMessage(error) };
+    }
+  }
+
   async search(trackId: string, query: string): Promise<ActionOutcome> {
     try {
       const updated = await firstValueFrom(this.http.post<ReviewItemDto>(`/api/tracks/${trackId}/search`, { query }));

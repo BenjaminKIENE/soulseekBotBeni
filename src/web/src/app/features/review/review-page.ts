@@ -39,6 +39,11 @@ export class ReviewPage implements OnInit {
     return this.runAndAdvance(() => this.review.choose(trackId, index));
   }
 
+  protected async preview(url: string): Promise<void> {
+    const outcome = await this.review.preview(url);
+    this.actionError.set(outcome.ok ? null : outcome.message);
+  }
+
   protected ignore(trackId: string): Promise<void> {
     return this.runAndAdvance(() => this.review.ignore(trackId));
   }

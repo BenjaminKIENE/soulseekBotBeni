@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Page de démarrage locale. L'interface (servie par l'API) n'utilise pas l'IPC Tauri ; l'API est lancée côté Rust.",
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}

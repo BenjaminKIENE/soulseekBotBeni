@@ -54,7 +54,7 @@
           </div>
           <div class="candidate__actions">
             @if (c.previewUrl) {
-              <a class="btn" [href]="c.previewUrl" target="_blank" rel="noopener">Écouter</a>
+              <button class="btn" type="button" (click)="preview(c.previewUrl)">Écouter</button>
             }
             <button class="btn btn--primary" type="button" [disabled]="busy()" (click)="choose(d.trackId, c.index)">
               Choisir
