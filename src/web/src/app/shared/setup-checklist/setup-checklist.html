@@ -1,0 +1,19 @@
+@if (setup.incomplete()) {
+  <section class="setup" aria-labelledby="setup-title">
+    <h2 id="setup-title" class="setup__title">Premiers pas</h2>
+    <ol class="setup__steps">
+      @for (step of setup.steps(); track step.id) {
+        <li class="step" [class.step--done]="step.done">
+          <span class="step__mark" aria-hidden="true">{{ step.done ? '✓' : '' }}</span>
+          <div class="step__text">
+            <span class="step__label">{{ step.label }}</span>
+            @if (!step.done) {
+              <span class="step__detail">{{ step.detail }}</span>
+            }
+          </div>
+        </li>
+      }
+    </ol>
+    <a class="btn btn--primary setup__action" routerLink="/settings">Ouvrir les Réglages</a>
+  </section>
+}

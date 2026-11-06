@@ -1,0 +1,68 @@
+@use 'tokens' as *;
+
+.setup {
+  display: flex;
+  flex-direction: column;
+  gap: $space-5;
+  padding: $space-6 $space-8;
+  background: $color-surface;
+  border: $border-width solid $color-accent;
+  border-radius: $radius-md;
+}
+
+.setup__title {
+  font-size: $font-size-lg;
+  font-weight: $font-weight-semibold;
+}
+
+.setup__steps {
+  display: flex;
+  flex-direction: column;
+  gap: $space-4;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.setup__action {
+  align-self: flex-start;
+}
+
+.step {
+  display: flex;
+  align-items: flex-start;
+  gap: $space-4;
+
+  &--done {
+    color: $color-text-muted;
+  }
+}
+
+.step__mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: $badge-size;
+  height: $badge-size;
+  border: $border-width solid $color-border-strong;
+  border-radius: 50%;
+  color: $color-accent;
+}
+
+.step__text {
+  display: flex;
+  flex-direction: column;
+  gap: $space-1;
+  min-width: 0;
+}
+
+.step__label {
+  font-weight: $font-weight-medium;
+}
+
+.step__detail {
+  color: $color-text-muted;
+  font-size: $font-size-sm;
+  overflow-wrap: anywhere;
+}

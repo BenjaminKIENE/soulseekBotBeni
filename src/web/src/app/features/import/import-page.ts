@@ -2,10 +2,11 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } 
 import { Router, RouterLink } from '@angular/router';
 import { PlaylistsService } from '../../core/services/playlists.service';
 import { ProgressBar } from '../../shared/progress-bar/progress-bar';
+import { SetupChecklist } from '../../shared/setup-checklist/setup-checklist';
 
 @Component({
   selector: 'app-import-page',
-  imports: [RouterLink, ProgressBar],
+  imports: [RouterLink, ProgressBar, SetupChecklist],
   templateUrl: './import-page.html',
   styleUrl: './import-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
