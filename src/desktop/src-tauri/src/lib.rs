@@ -63,9 +63,15 @@ fn start_backend(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     // ASP.NET n'aime pas le préfixe « \\?\ » des chemins étendus Windows.
     let webroot = webroot.to_string_lossy().trim_start_matches(r"\\?\").to_string();
 
+    // yt-dlp et ffmpeg livrés avec l'application passent avant ceux du PATH de l'utilisateur.
+    let tools = app.path().resource_dir()?.join("tools");
+    let tools = tools.to_string_lossy().trim_start_matches(r"\\?\").to_string();
+    let path = format!("{tools};{}", std::env::var("PATH").unwrap_or_default());
+
     let (mut events, child) = app
         .shell()
         .sidecar(SIDECAR)?
+        .env("PATH", path)
         .args(["--urls", API_URL, "--webroot", &webroot])
         .spawn()?;
 

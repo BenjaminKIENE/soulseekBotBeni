@@ -33,7 +33,8 @@
     ],
     "externalBin": ["binaries/PlaylistFetcher.Api"],
     "resources": {
-      "../../PlaylistFetcher.Api/wwwroot/": "wwwroot/"
+      "../../PlaylistFetcher.Api/wwwroot/": "wwwroot/",
+      "../../../artifacts/tools/": "tools/"
     }
   }
 }

@@ -2,7 +2,13 @@
 
 Application de bureau à usage personnel : à partir du lien d'une playlist Spotify, retrouve chaque titre sur Soulseek (ou YouTube en repli), le télécharge, le tague et le range.
 
-## Prérequis (Windows)
+## Installeur Windows (le plus simple)
+
+Télécharger `PlaylistFetcher_x.y.z_x64-setup.exe` dans les *Releases* GitHub et l'installer : le runtime .NET, `yt-dlp` et `ffmpeg` sont inclus, rien d'autre à installer. Windows SmartScreen (ou l'antivirus) peut avertir car l'exécutable n'est pas signé : « Informations complémentaires » puis « Exécuter quand même ». Il reste à configurer Spotify et Soulseek (voir plus bas).
+
+Construire l'installeur soi-même : `.\build-desktop.ps1` (prérequis ci-dessous + Rust et les Build Tools C++ de Visual Studio). Les binaires `yt-dlp` et `ffmpeg` (build GPL de gyan.dev) sont téléchargés dans `artifacts/tools`.
+
+## Prérequis pour lancer depuis les sources (Windows)
 
 - [.NET SDK 10](https://dotnet.microsoft.com/download)
 - [Node.js](https://nodejs.org) (LTS)
