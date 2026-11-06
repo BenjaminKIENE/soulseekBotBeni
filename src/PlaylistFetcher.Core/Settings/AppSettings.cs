@@ -27,6 +27,11 @@ public sealed record AppSettings
     public int DurationToleranceSeconds { get; init; } = 3;
     public bool YoutubeFallback { get; init; } = true;
 
+    public const int DefaultSoulseekListenPort = 50300;
+
+    /// <summary>Port entrant Soulseek ; modifiable dans settings.json, pris en compte au redémarrage.</summary>
+    public int SoulseekListenPort { get; init; } = DefaultSoulseekListenPort;
+
     /// <summary>Poids du matcher ; modifiables dans settings.json, pas exposés dans l'écran Réglages.</summary>
     public MatchWeights MatchWeights { get; init; } = new();
 
@@ -54,6 +59,8 @@ public sealed record AppSettings
             errors[nameof(MatchThreshold)] = "Le seuil doit être compris entre 0 et 1.";
         if (DurationToleranceSeconds is < 0 or > 60)
             errors[nameof(DurationToleranceSeconds)] = "La tolérance doit être comprise entre 0 et 60 secondes.";
+        if (SoulseekListenPort is < 1024 or > 65535)
+            errors[nameof(SoulseekListenPort)] = "Le port Soulseek doit être compris entre 1024 et 65535.";
         if (MatchWeights.Text < 0 || MatchWeights.Duration < 0 || MatchWeights.Quality < 0
             || MatchWeights.Text + MatchWeights.Duration + MatchWeights.Quality <= 0)
             errors[nameof(MatchWeights)] = "Les poids du matcher doivent être positifs, et non tous nuls.";

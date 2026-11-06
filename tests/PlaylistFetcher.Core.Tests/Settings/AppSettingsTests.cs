@@ -73,6 +73,20 @@ public class AppSettingsTests
         Assert.Empty(new AppSettings { DestinationFolder = @"D:\Musique" }.Validate());
     }
 
+    [Theory]
+    [InlineData(80)]
+    [InlineData(70000)]
+    public void Soulseek_listen_port_outside_1024_65535_is_rejected(int port)
+    {
+        Assert.Contains(nameof(AppSettings.SoulseekListenPort), new AppSettings { SoulseekListenPort = port }.Validate().Keys);
+    }
+
+    [Fact]
+    public void Soulseek_listen_port_defaults_to_50300()
+    {
+        Assert.Equal(50300, new AppSettings().SoulseekListenPort);
+    }
+
     [Fact]
     public void Negative_or_all_zero_weights_are_rejected()
     {

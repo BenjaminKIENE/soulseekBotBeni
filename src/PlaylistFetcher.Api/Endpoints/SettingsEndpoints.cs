@@ -23,12 +23,18 @@ public static class SettingsEndpoints
         group.MapPut("/", async (SettingsUpdateRequest request, ISettingsStore store, IDownloadQueue queue,
             SoulseekSession soulseek, CancellationToken ct) =>
         {
-            var settings = Normalize(request.Settings);
+            var previous = await store.GetAsync(ct);
+            // Réglages éditables seulement dans settings.json : le front ne les envoie pas, on les conserve.
+            var settings = Normalize(request.Settings) with
+            {
+                SoulseekListenPort = previous.SoulseekListenPort,
+                MatchWeights = previous.MatchWeights,
+            };
             var errors = settings.Validate();
             if (errors.Count > 0)
                 return Results.ValidationProblem(errors.ToDictionary(e => e.Key, e => new[] { e.Value }));
 
-            var previousUsername = (await store.GetAsync(ct)).SoulseekUsername;
+            var previousUsername = previous.SoulseekUsername;
             await store.SaveAsync(settings, ct);
 
             if (request.SoulseekPassword is not null)

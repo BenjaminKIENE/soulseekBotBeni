@@ -29,9 +29,6 @@ public sealed class SoulseekSession(ISettingsStore settings, ILogger<SoulseekSes
     /// <summary>Version mineure propre au client, exigée par le réseau (doit être supérieure à 100).</summary>
     private const int MinorVersion = 2609;
 
-    /// <summary>Port entrant : permet aux pairs d'initier la connexion (autorisation pare-feu au premier lancement).</summary>
-    public const int ListenPort = 50300;
-
     private static readonly TimeSpan[] ReconnectDelays =
         [TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(15), TimeSpan.FromSeconds(60), TimeSpan.FromMinutes(5)];
     private static readonly TimeSpan LoginWait = TimeSpan.FromSeconds(30);
@@ -124,7 +121,7 @@ public sealed class SoulseekSession(ISettingsStore settings, ILogger<SoulseekSes
 
         var client = new SoulseekClient(MinorVersion, new SoulseekClientOptions(
             enableListener: true,
-            listenPort: ListenPort,
+            listenPort: appSettings.SoulseekListenPort,
             enableDistributedNetwork: false,
             acceptDistributedChildren: false,
             autoAcknowledgePrivateMessages: false));
@@ -149,7 +146,7 @@ public sealed class SoulseekSession(ISettingsStore settings, ILogger<SoulseekSes
         }
         catch (ListenException ex)
         {
-            SetStatus(SoulseekConnectionState.Error, username, $"Port {ListenPort} indisponible : {ex.Message}");
+            SetStatus(SoulseekConnectionState.Error, username, $"Port {appSettings.SoulseekListenPort} indisponible : {ex.Message}");
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
